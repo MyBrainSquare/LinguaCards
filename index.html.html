@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LinguaCards" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>LinguaCards — Spaced Repetition Flashcards</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #eef2f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #dce3ef;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --primary-text: #4338ca;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --violet-text: #6d28d9;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html.dark {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-alt: #1c2842;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #263450;
+      --primary: #6366f1;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --primary-text: #a5b4fc;
+      --violet: #8b5cf6;
+      --violet-soft: rgba(139, 92, 246, 0.16);
+      --violet-text: #c4b5fd;
+      --blue: #60a5fa;
+      --blue-soft: rgba(59, 130, 246, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.16);
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-top: calc(58px + var(--safe-top));
+      padding-bottom: calc(82px + var(--safe-bottom));
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding-top: var(--safe-top);
+      height: calc(58px + var(--safe-top));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 14px 24px;
+    }
+
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+    }
+
+    /* Cards & Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .btn-violet {
+      background: var(--violet);
+      color: #ffffff;
+    }
+    .btn-soft {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: var(--rose-soft);
+      color: var(--rose);
+    }
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+    .btn-block {
+      width: 100%;
+    }
+
+    /* Inputs */
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+    }
+
+    /* Deck Card */
+    .deck-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .deck-name {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .deck-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 3px 0 12px;
+    }
+    .counts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .count-num {
+      display: block;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .count-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .deck-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* Study Bar & Flashcard */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+      margin-top: 10px;
+    }
+    .seg-btn {
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--primary-text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .study-tools-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .flashcard {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      min-height: 290px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .flashcard.is-back {
+      border: 2px solid var(--primary);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge-new { background: var(--blue-soft); color: var(--blue); }
+    .badge-learn { background: var(--amber-soft); color: var(--amber); }
+    .badge-due { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-fwd { background: var(--primary-soft); color: var(--primary-text); }
+    .badge-rev { background: var(--violet-soft); color: var(--violet-text); }
+    .badge-tag { background: var(--surface-alt); color: var(--text-muted); text-transform: none; }
+
+    .card-body-center {
+      text-align: center;
+      padding: 22px 6px;
+    }
+    .card-main-text {
+      font-size: 28px;
+      font-weight: 800;
+      margin: 0;
+      word-break: break-word;
+      line-height: 1.25;
+    }
+    .card-sub-ref {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+    }
+    .card-notes {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text-muted);
+      white-space: pre-line;
+    }
+    .typed-compare {
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      font-size: 13px;
+    }
+
+    .accent-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .accent-key {
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .rating-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .rate-btn {
+      padding: 12px 4px;
+      border-radius: 14px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .rate-btn small {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+    .rate-1 { background: var(--rose-soft); color: var(--rose); }
+    .rate-2 { background: var(--amber-soft); color: var(--amber); }
+    .rate-3 { background: var(--emerald-soft); color: var(--emerald); }
+    .rate-4 { background: var(--blue-soft); color: var(--blue); }
+
+    /* Browse Cards List */
+    .card-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .card-item-front {
+      font-weight: 800;
+      font-size: 15px;
+      margin: 0 0 2px;
+    }
+    .card-item-back {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .card-item-notes {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 4px 0 0;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding-bottom: var(--safe-bottom);
+      height: calc(66px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .nav-btn.active {
+      color: var(--primary);
+    }
+    .nav-btn span.ico {
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      display: none;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">L</div>
+      <span>LinguaCards</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="header-reviewed-pill" class="stat-pill">Today: 0</span>
+      <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Toggle theme">🌓</button>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="toast"></div>
+
+  <main class="container">
+
+    <!-- VIEW 1: DECKS -->
+    <section id="view-decks" class="view active">
+      <div class="row-between" style="margin-bottom: 12px;">
+        <h1 class="section-title" style="margin:0;">Your Decks</h1>
+        <button type="button" id="new-deck-btn" class="btn btn-primary btn-sm">+ New Deck</button>
+      </div>
+      <div id="decks-list"></div>
+    </section>
+
+    <!-- VIEW 2: STUDY -->
+    <section id="view-study" class="view">
+      <div class="panel">
+        <div class="row-between">
+          <select id="study-deck-select" class="select" style="font-weight:700; padding:8px 10px;"></select>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <span id="badge-cnt-new" class="badge badge-new">0</span>
+            <span id="badge-cnt-learn" class="badge badge-learn">0</span>
+            <span id="badge-cnt-due" class="badge badge-due">0</span>
+          </div>
+        </div>
+
+        <!-- Direction Switcher -->
+        <div class="segmented">
+          <button type="button" id="dir-forward-btn" class="seg-btn active">FR → EN</button>
+          <button type="button" id="dir-reverse-btn" class="seg-btn">EN → FR</button>
+          <button type="button" id="dir-mixed-btn" class="seg-btn">Mixed</button>
+        </div>
+
+        <!-- Quick Swap & Type Toggle -->
+        <div class="study-tools-row">
+          <button type="button" id="swap-dir-btn" class="btn btn-soft btn-sm" style="flex:1;">⇄ Swap Card</button>
+          <button type="button" id="toggle-type-btn" class="btn btn-soft btn-sm" style="flex:1;">⌨️ Type Answer</button>
+        </div>
+      </div>
+
+      <!-- Active Card Area -->
+      <div id="study-active-area">
+        <div id="flashcard-box" class="flashcard">
+          <div class="row-between">
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <span id="card-status-badge" class="badge badge-new">New</span>
+              <span id="card-dir-badge" class="badge badge-fwd">French → English</span>
+              <span id="card-tag-badge" class="badge badge-tag hidden">#tag</span>
+            </div>
+            <button type="button" id="speak-front-btn" class="icon-btn" title="Speak">🔊</button>
+          </div>
+
+          <div class="card-body-center">
+            <p id="card-back-ref" class="card-sub-ref hidden"></p>
+            <p id="card-main-text" class="card-main-text">Bonjour</p>
+            <div id="hint-area" class="hidden" style="margin-top:12px;">
+              <button type="button" id="show-hint-btn" class="btn btn-soft btn-sm">💡 Show First-Letter Hint</button>
+            </div>
+            <div id="typed-result-box" class="typed-compare hidden"></div>
+            <div id="card-notes-box" class="card-notes hidden"></div>
+          </div>
+
+          <div class="row-between" style="font-size:12px; color:var(--text-muted);">
+            <span id="card-side-label">Front (Prompt)</span>
+            <div id="back-audio-group" class="hidden" style="display:flex; gap:6px;">
+              <button type="button" id="speak-target-btn" class="btn btn-soft btn-sm">🔊 Target</button>
+              <button type="button" id="speak-en-btn" class="btn btn-soft btn-sm">🔊 EN</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Typing Practice Box -->
+        <div id="typing-box" class="panel hidden">
+          <div class="row-between" style="margin-bottom:6px;">
+            <span style="font-size:12px; font-weight:700; color:var(--text-muted);">TYPE YOUR TRANSLATION</span>
+            <button type="button" id="clear-type-btn" style="font-size:12px; font-weight:700; color:var(--primary);">Clear</button>
+          </div>
+          <input type="text" id="typing-input" class="input" placeholder="Type answer before revealing..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <div id="accent-bar" class="accent-row">
+            <button type="button" class="accent-key" data-char="é">é</button>
+            <button type="button" class="accent-key" data-char="è">è</button>
+            <button type="button" class="accent-key" data-char="ê">ê</button>
+            <button type="button" class="accent-key" data-char="à">à</button>
+            <button type="button" class="accent-key" data-char="ç">ç</button>
+            <button type="button" class="accent-key" data-char="ô">ô</button>
+            <button type="button" class="accent-key" data-char="û">û</button>
+            <button type="button" class="accent-key" data-char="î">î</button>
+            <button type="button" class="accent-key" data-char="ñ">ñ</button>
+            <button type="button" class="accent-key" data-char="’">’</button>
+          </div>
+        </div>
+
+        <!-- Reveal / Grade Buttons -->
+        <div id="reveal-controls">
+          <button type="button" id="reveal-answer-btn" class="btn btn-primary btn-block" style="padding:15px; font-size:16px;">Show Answer</button>
+        </div>
+
+        <div id="grade-controls" class="rating-grid hidden">
+          <button type="button" class="rate-btn rate-1" data-rate="1">
+            <span>Again</span>
+            <small id="int-1">1m</small>
+          </button>
+          <button type="button" class="rate-btn rate-2" data-rate="2">
+            <span>Hard</span>
+            <small id="int-2">6m</small>
+          </button>
+          <button type="button" class="rate-btn rate-3" data-rate="3">
+            <span>Good</span>
+            <small id="int-3">10m</small>
+          </button>
+          <button type="button" class="rate-btn rate-4" data-rate="4">
+            <span>Easy</span>
+            <small id="int-4">4d</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- Deck Complete Screen -->
+      <div id="study-done-area" class="panel hidden" style="text-align:center; padding:32px 18px;">
+        <div style="font-size:40px; margin-bottom:8px;">🎉</div>
+        <h2 style="margin:0 0 8px; font-size:20px;">All Caught Up!</h2>
+        <p style="margin:0 0 18px; color:var(--text-muted); font-size:14px;">
+          No cards are due right now in this direction. Swap directions to practice translating the other way!
+        </p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" id="done-swap-btn" class="btn btn-primary">⇄ Study Reverse Direction</button>
+          <button type="button" id="done-decks-btn" class="btn btn-soft">Back to Decks</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: CARDS BROWSER & EDITOR -->
+    <section id="view-cards" class="view">
+      <div class="panel">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2 class="section-title" style="margin:0;">Manage Cards</h2>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="open-bulk-btn" class="btn btn-soft btn-sm">Bulk Add</button>
+            <button type="button" id="open-add-card-btn" class="btn btn-primary btn-sm">+ Add Card</button>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <select id="cards-deck-select" class="select"></select>
+        </div>
+        <input type="search" id="cards-search-input" class="input" placeholder="Search target word, English, or tag..." />
+      </div>
+      <div id="cards-list"></div>
+    </section>
+
+    <!-- VIEW 4: BACKUP & STATS -->
+    <section id="view-backup" class="view">
+      <div class="panel">
+        <h2 class="section-title">Progress & Storage</h2>
+        <div class="counts-grid">
+          <div>
+            <span id="stat-total-cards" class="count-num">0</span>
+            <span class="count-lbl">Total Cards</span>
+          </div>
+          <div>
+            <span id="stat-today-reviews" class="count-num">0</span>
+            <span class="count-lbl">Reviewed Today</span>
+          </div>
+          <div>
+            <span id="stat-storage-mode" class="count-num" style="font-size:14px; padding-top:4px;">Saved</span>
+            <span class="count-lbl">Storage</span>
+          </div>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin:0;">
+          Progress saves automatically on this device. Export a JSON backup periodically so you never lose your decks.
+        </p>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Backup & Restore</h2>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button type="button" id="export-json-btn" class="btn btn-primary btn-block">⬇️ Download Backup (.json)</button>
+          <button type="button" id="import-file-btn" class="btn btn-soft btn-block">⬆️ Import Backup (.json or .csv)</button>
+          <input type="file" id="import-file-input" accept=".json,.csv,.txt" class="hidden" />
+          <button type="button" id="reset-demo-btn" class="btn btn-danger btn-block">Reset to Default Starter Decks</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Add to iPhone Home Screen</h2>
+        <p style="font-size:13px; color:var(--text-muted); margin:0;">
+          Open this URL in <strong>Safari</strong> on iPhone, tap the <strong>Share</strong> icon (square with upward arrow), and choose <strong>Add to Home Screen</strong> for a full-screen app experience.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="decks">
+      <span class="ico">📚</span>
+      <span>Decks</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="study">
+      <span class="ico">🧠</span>
+      <span>Study</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="cards">
+      <span class="ico">🗂️</span>
+      <span>Cards</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="backup">
+      <span class="ico">💾</span>
+      <span>Backup</span>
+    </button>
+  </nav>
+
+  <!-- Modal: Add / Edit Deck -->
+  <div id="modal-deck" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 id="modal-deck-title" class="section-title">Create Deck</h3>
+      <div class="field">
+        <label for="deck-name-input">Deck Name</label>
+        <input type="text" id="deck-name-input" class="input" placeholder="e.g. French Travel Phrases" />
+      </div>
+      <div class="field">
+        <label for="deck-lang-select">Target Language (for Audio)</label>
+        <select id="deck-lang-select" class="select">
+          <option value="fr-FR">French (fr-FR)</option>
+          <option value="es-ES">Spanish (es-ES)</option>
+          <option value="de-DE">German (de-DE)</option>
+          <option value="it-IT">Italian (it-IT)</option>
+          <option value="pt-BR">Portuguese (pt-BR)</option>
+          <option value="ja-JP">Japanese (ja-JP)</option>
+          <option value="ko-KR">Korean (ko-KR)</option>
+          <option value="zh-CN">Chinese (zh-CN)</option>
+        </select>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" id="cancel-deck-modal" class="btn btn-soft">Cancel</button>
+        <button type="button" id="save-deck-modal" class="btn btn-primary">Save Deck</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Card -->
+  <div id="modal-card" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 id="modal-card-title" class="section-title">Add Flashcard</h3>
+      <div class="field">
+        <label for="card-front-input">Target Language (Front)</label>
+        <input type="text" id="card-front-input" class="input" placeholder="e.g. Je voudrais un café" />
+      </div>
+      <div class="field">
+        <label for="card-back-input">English Meaning (Back)</label>
+        <input type="text" id="card-back-input" class="input" placeholder="e.g. I would like a coffee" />
+      </div>
+      <div class="field">
+        <label for="card-notes-input">Pronunciation / Notes (Optional)</label>
+        <textarea id="card-notes-input" class="textarea" rows="2" placeholder="e.g. zhuh voo-dreh uhn ka-fay"></textarea>
+      </div>
+      <div class="field">
+        <label for="card-tag-input">Category Tag (Optional)</label>
+        <input type="text" id="card-tag-input" class="input" placeholder="e.g. dining" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" id="cancel-card-modal" class="btn btn-soft">Cancel</button>
+        <button type="button" id="save-card-modal" class="btn btn-primary">Save Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Bulk Add -->
+  <div id="modal-bulk" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 class="section-title">Bulk Add Cards</h3>
+      <p style="font-size:13px; color:var(--text-muted); margin:0 0 10px;">
+        Enter one card per line separated by a semicolon <code>;</code> or tab:<br />
+        <code>Target word ; English meaning ; optional note</code>
+      </p>
+      <div class="field">
+        <textarea id="bulk-textarea" class="textarea" rows="6" placeholder="Bonjour ; Hello ; bohn-zhoor&#10;Merci ; Thank you ; mehr-see"></textarea>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" id="cancel-bulk-modal" class="btn btn-soft">Cancel</button>
+        <button type="button" id="save-bulk-modal" class="btn btn-primary">Import Lines</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "linguacards_v4_data";
+      var THEME_KEY = "linguacards_v4_theme";
+      var MIN_MS = 60 * 1000;
+      var DAY_MS = 24 * 60 * 60 * 1000;
+
+      var LANG_MAP = {
+        "fr-FR": { code: "FR", name: "French" },
+        "es-ES": { code: "ES", name: "Spanish" },
+        "de-DE": { code: "DE", name: "German" },
+        "it-IT": { code: "IT", name: "Italian" },
+        "pt-BR": { code: "PT", name: "Portuguese" },
+        "ja-JP": { code: "JA", name: "Japanese" },
+        "ko-KR": { code: "KO", name: "Korean" },
+        "zh-CN": { code: "ZH", name: "Chinese" }
+      };
+
+      var FRENCH_SEED = [
+        ["Bonjour", "Hello / Good morning", "bohn-zhoor (standard daytime greeting)", "greetings"],
+        ["Bonsoir", "Good evening", "bohn-swahr (used after ~6 PM)", "greetings"],
+        ["Salut", "Hi / Bye (informal)", "sa-loo (friends & peers)", "greetings"],
+        ["Au revoir", "Goodbye", "oh ruh-vwahr", "greetings"],
+        ["À bientôt", "See you soon", "ah byan-toh", "greetings"],
+        ["À demain", "See you tomorrow", "ah duh-man", "greetings"],
+        ["Bonne journée", "Have a good day", "bun zhoor-nay", "greetings"],
+        ["Bonne soirée", "Have a good evening", "bun swah-ray", "greetings"],
+        ["Bonne nuit", "Good night", "bun nwee", "greetings"],
+        ["Bienvenue", "Welcome", "byan-vuh-noo", "greetings"],
+
+        ["S’il vous plaît", "Please (polite / formal)", "seel voo play", "polite"],
+        ["S’il te plaît", "Please (informal)", "seel tuh play", "polite"],
+        ["Merci", "Thank you", "mehr-see", "polite"],
+        ["Merci beaucoup", "Thank you very much", "mehr-see boh-koo", "polite"],
+        ["De rien", "You’re welcome", "duh ryan", "polite"],
+        ["Je vous en prie", "You’re welcome (polite)", "zhuh voo zahn pree", "polite"],
+        ["Excusez-moi", "Excuse me", "eks-koo-zay mwah", "polite"],
+        ["Pardon", "Sorry / Pardon me", "par-dohn", "polite"],
+        ["Je suis désolé(e)", "I am sorry", "zhuh swee day-zoh-lay", "polite"],
+        ["Pas de problème", "No problem", "pah duh proh-blem", "polite"],
+
+        ["Oui", "Yes", "wee", "essentials"],
+        ["Non", "No", "nohn", "essentials"],
+        ["Peut-être", "Maybe / Perhaps", "puh-tet-ruh", "essentials"],
+        ["D’accord", "Okay / Agreed", "da-kor", "essentials"],
+        ["Bien sûr", "Of course", "byan soor", "essentials"],
+        ["Je ne sais pas", "I don’t know", "zhuh nuh say pah", "essentials"],
+        ["Je comprends", "I understand", "zhuh kohm-prahn", "essentials"],
+        ["Je ne comprends pas", "I don’t understand", "zhuh nuh kohm-prahn pah", "essentials"],
+        ["Pouvez-vous répéter ?", "Can you repeat?", "poo-vay voo ray-pay-tay", "essentials"],
+        ["Parlez plus lentement, s’il vous plaît", "Speak more slowly, please", "par-lay ploo lahnt-mahn", "essentials"],
+        ["Parlez-vous anglais ?", "Do you speak English?", "par-lay voo ahn-glay", "essentials"],
+        ["Je parle un peu français", "I speak a little French", "zhuh parl uhn puh frahn-say", "essentials"],
+
+        ["Comment ça va ?", "How are you?", "koh-mahn sa va", "small-talk"],
+        ["Ça va bien, merci", "I’m doing well, thanks", "sa va byan mehr-see", "small-talk"],
+        ["Et vous ?", "And you? (formal)", "ay voo", "small-talk"],
+        ["Et toi ?", "And you? (informal)", "ay twah", "small-talk"],
+        ["Comment vous appelez-vous ?", "What is your name? (formal)", "koh-mahn voo za-play voo", "small-talk"],
+        ["Je m’appelle...", "My name is...", "zhuh ma-pel", "small-talk"],
+        ["Enchanté(e)", "Nice to meet you", "ahn-shahn-tay", "small-talk"],
+        ["D’où venez-vous ?", "Where are you from?", "doo vuh-nay voo", "small-talk"],
+        ["Je viens des États-Unis", "I am from the United States", "zhuh vyan day zay-ta zoo-nee", "small-talk"],
+
+        ["Qui ?", "Who?", "kee", "questions"],
+        ["Quoi ? / Que ?", "What?", "kwah / kuh", "questions"],
+        ["Quand ?", "When?", "kahn", "questions"],
+        ["Où ?", "Where?", "oo", "questions"],
+        ["Pourquoi ?", "Why?", "poor-kwah", "questions"],
+        ["Comment ?", "How?", "koh-mahn", "questions"],
+        ["Combien ?", "How much / How many?", "kohm-byan", "questions"],
+        ["Combien ça coûte ?", "How much does this cost?", "kohm-byan sa koot", "questions"],
+        ["Qu’est-ce que c’est ?", "What is this / that?", "kes-kuh say", "questions"],
+        ["Où sont les toilettes ?", "Where is the bathroom?", "oo sohn lay twah-let", "questions"],
+
+        ["Un / Une", "One", "uhn / oon", "numbers"],
+        ["Deux", "Two", "duh", "numbers"],
+        ["Trois", "Three", "trwah", "numbers"],
+        ["Quatre", "Four", "kat-ruh", "numbers"],
+        ["Cinq", "Five", "sank", "numbers"],
+        ["Six", "Six", "sees", "numbers"],
+        ["Sept", "Seven", "set", "numbers"],
+        ["Huit", "Eight", "weet", "numbers"],
+        ["Neuf", "Nine", "nuhf", "numbers"],
+        ["Dix", "Ten", "dees", "numbers"],
+        ["Vingt", "Twenty", "van", "numbers"],
+        ["Cent", "One hundred", "sahn", "numbers"],
+
+        ["Aujourd’hui", "Today", "oh-zhoor-dwee", "time"],
+        ["Demain", "Tomorrow", "duh-man", "time"],
+        ["Hier", "Yesterday", "yehr", "time"],
+        ["Maintenant", "Now", "man-tuh-nahn", "time"],
+        ["Plus tard", "Later", "ploo tar", "time"],
+        ["Le matin", "The morning", "luh ma-tan", "time"],
+        ["L’après-midi", "The afternoon", "la-pray mee-dee", "time"],
+        ["Le soir", "The evening", "luh swahr", "time"],
+        ["Quelle heure est-il ?", "What time is it?", "kel uhr ay-teel", "time"],
+
+        ["Je voudrais...", "I would like...", "zhuh voo-dray", "dining"],
+        ["L’addition, s’il vous plaît", "The check / bill, please", "la-dee-syohn seel voo play", "dining"],
+        ["La carte / Le menu", "The menu", "la kart / luh muh-noo", "dining"],
+        ["De l’eau", "Some water", "duh loh", "dining"],
+        ["Un café", "A coffee", "uhn ka-fay", "dining"],
+        ["Un thé", "A tea", "uhn tay", "dining"],
+        ["Le pain", "The bread", "luh pan", "dining"],
+        ["Le fromage", "The cheese", "luh froh-mazh", "dining"],
+        ["Le petit-déjeuner", "Breakfast", "luh puh-tee day-zhuh-nay", "dining"],
+        ["Le déjeuner", "Lunch", "luh day-zhuh-nay", "dining"],
+        ["Le dîner", "Dinner", "luh dee-nay", "dining"],
+        ["C’est délicieux !", "It’s delicious!", "say day-lee-syuh", "dining"],
+        ["Santé !", "Cheers!", "sahn-tay", "dining"],
+
+        ["La gare", "The train station", "la gar", "travel"],
+        ["L’aéroport", "The airport", "la-ay-roh-por", "travel"],
+        ["L’hôtel", "The hotel", "loh-tel", "travel"],
+        ["Un billet", "A ticket", "uhn bee-yay", "travel"],
+        ["À gauche", "To the left", "ah gohsh", "travel"],
+        ["À droite", "To the right", "ah drwaht", "travel"],
+        ["Tout droit", "Straight ahead", "too drwah", "travel"],
+        ["Je suis perdu(e)", "I am lost", "zhuh swee pehr-doo", "travel"],
+
+        ["Être", "To be", "et-ruh", "verbs"],
+        ["Avoir", "To have", "a-vwahr", "verbs"],
+        ["Aller", "To go", "a-lay", "verbs"],
+        ["Faire", "To do / To make", "fehr", "verbs"],
+        ["Vouloir", "To want", "voo-lwahr", "verbs"],
+        ["Pouvoir", "To be able to / Can", "poo-vwahr", "verbs"],
+        ["Savoir", "To know (a fact)", "sa-vwahr", "verbs"],
+        ["Parler", "To speak / To talk", "par-lay", "verbs"],
+        ["Manger", "To eat", "mahn-zhay", "verbs"],
+        ["Boire", "To drink", "bwahr", "verbs"],
+
+        ["Bon / Bonne", "Good", "bohn / bun", "adjectives"],
+        ["Mauvais / Mauvaise", "Bad", "moh-vay / moh-vez", "adjectives"],
+        ["Grand / Grande", "Big / Tall", "grahn / grahnd", "adjectives"],
+        ["Petit / Petite", "Small / Little", "puh-tee / puh-teet", "adjectives"],
+        ["Nouveau / Nouvelle", "New", "noo-voh / noo-vel", "adjectives"],
+        ["Beau / Belle", "Beautiful / Handsome", "boh / bel", "adjectives"],
+        ["Chaud / Froid", "Hot / Cold", "shoh / frwah", "adjectives"],
+        ["Facile / Difficile", "Easy / Difficult", "fa-seel / dee-fee-seel", "adjectives"],
+
+        ["Au secours !", "Help!", "oh suh-koor", "emergencies"],
+        ["Appelez une ambulance", "Call an ambulance", "a-play oon ahm-boo-lahns", "emergencies"],
+        ["J’ai besoin d’un médecin", "I need a doctor", "zhay buh-zwan duhn mayd-san", "emergencies"],
+        ["La pharmacie", "The pharmacy", "la far-ma-see", "emergencies"]
+      ];
+
+      var SPANISH_SEED = [
+        ["Hola", "Hello", "oh-lah", "greetings"],
+        ["Buenos días", "Good morning", "bweh-nohs dee-ahs", "greetings"],
+        ["Buenas tardes", "Good afternoon", "bweh-nahs tar-dehs", "greetings"],
+        ["Buenas noches", "Good evening / Good night", "bweh-nahs noh-chehs", "greetings"],
+        ["Por favor", "Please", "por fah-vor", "polite"],
+        ["Muchas gracias", "Thank you very much", "moo-chahs grah-syahs", "polite"],
+        ["De nada", "You’re welcome", "deh nah-dah", "polite"],
+        ["Disculpe / Perdón", "Excuse me / Sorry", "dees-kool-peh / pehr-dohn", "polite"],
+        ["¿Cómo estás?", "How are you?", "koh-moh ehs-tahs", "small-talk"],
+        ["Estoy bien, gracias", "I’m good, thank you", "ehs-toy byehn grah-syahs", "small-talk"],
+        ["¿Cuánto cuesta?", "How much does it cost?", "kwahn-toh kwehs-tah", "questions"],
+        ["¿Dónde está el baño?", "Where is the bathroom?", "dohn-deh ehs-tah ehl bah-nyoh", "questions"],
+        ["No entiendo", "I don’t understand", "noh ehn-tyehn-doh", "essentials"],
+        ["La cuenta, por favor", "The check, please", "lah kwehn-tah por fah-vor", "dining"],
+        ["Hasta luego", "See you later", "ahs-tah lweh-goh", "greetings"]
+      ];
+
+      var state = null;
+      var storageAvailable = true;
+      var activeDeckId = null;
+      var currentCard = null;
+      var currentResolvedDir = "forward";
+      var isBackShown = false;
+      var editingDeckId = null;
+      var editingCardId = null;
+      var toastTimer = null;
+
+      function uid(prefix) {
+        return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+      }
+
+      function todayKey() {
+        var d = new Date();
+        return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      }
+
+      function makeCard(deckId, front, back, notes, tag) {
+        var now = Date.now();
+        return {
+          id: uid("c"),
+          deckId: deckId,
+          front: front,
+          back: back,
+          notes: notes || "",
+          tag: tag || "",
+          sm2: { status: "new", step: 0, interval: 0, ease: 2.5, due: now, reps: 0 },
+          sm2Rev: { status: "new", step: 0, interval: 0, ease: 2.5, due: now, reps: 0 }
+        };
+      }
+
+      function buildDefaultState() {
+        var frId = uid("d");
+        var esId = uid("d");
+        var cards = [];
+        var i;
+        for (i = 0; i < FRENCH_SEED.length; i++) {
+          cards.push(makeCard(frId, FRENCH_SEED[i][0], FRENCH_SEED[i][1], FRENCH_SEED[i][2], FRENCH_SEED[i][3]));
+        }
+        for (i = 0; i < SPANISH_SEED.length; i++) {
+          cards.push(makeCard(esId, SPANISH_SEED[i][0], SPANISH_SEED[i][1], SPANISH_SEED[i][2], SPANISH_SEED[i][3]));
+        }
+        return {
+          decks: [
+            { id: frId, name: "French Starter Essentials 🇫🇷", lang: "fr-FR" },
+            { id: esId, name: "Spanish Quick Starter 🇪🇸", lang: "es-ES" }
+          ],
+          cards: cards,
+          direction: "forward",
+          typingOn: false,
+          history: {}
+        };
+      }
+
+      function loadState() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.decks) && Array.isArray(parsed.cards)) {
+              state = parsed;
+              if (!state.direction) state.direction = "forward";
+              if (typeof state.typingOn !== "boolean") state.typingOn = false;
+              if (!state.history) state.history = {};
+              return;
+            }
+          }
+        } catch (e) {
+          storageAvailable = false;
+        }
+        state = buildDefaultState();
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          storageAvailable = true;
+        } catch (e) {
+          storageAvailable = false;
+        }
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove("show");
+        }, 2300);
+      }
+
+      function getLangInfo(code) {
+        return LANG_MAP[code] || { code: (code || "TR").slice(0, 2).toUpperCase(), name: "Target" };
+      }
+
+      function ensureSm2(card, dir) {
+        var now = Date.now();
+        if (!card.sm2) {
+          card.sm2 = { status: "new", step: 0, interval: 0, ease: 2.5, due: now, reps: 0 };
+        }
+        if (!card.sm2Rev) {
+          card.sm2Rev = { status: "new", step: 0, interval: 0, ease: 2.5, due: now, reps: 0 };
+        }
+        return dir === "reverse" ? card.sm2Rev : card.sm2;
+      }
+
+      function formatDelay(ms) {
+        var mins = Math.round(ms / MIN_MS);
+        if (mins < 60) return Math.max(1, mins) + "m";
+        var hrs = Math.round(mins / 60);
+        if (hrs < 24) return hrs + "h";
+        var days = Math.round(hrs / 24);
+        if (days < 30) return days + "d";
+        return Math.round(days / 30) + "mo";
+      }
+
+      function simulateSm2(sm2Obj, rating) {
+        var s = {
+          status: sm2Obj.status,
+          step: sm2Obj.step,
+          interval: sm2Obj.interval,
+          ease: sm2Obj.ease,
+          due: sm2Obj.due,
+          reps: sm2Obj.reps
+        };
+        var delayMs = MIN_MS;
+        var minEase = 1.3;
+
+        if (s.status === "new" || s.status === "learning") {
+          if (rating === 1) {
+            s.status = "learning";
+            s.step = 0;
+            delayMs = MIN_MS;
+          } else if (rating === 2) {
+            s.status = "learning";
+            delayMs = 6 * MIN_MS;
+          } else if (rating === 3) {
+            if (s.step === 0) {
+              s.status = "learning";
+              s.step = 1;
+              delayMs = 10 * MIN_MS;
+            } else {
+              s.status = "review";
+              s.interval = 1;
+              s.reps = 1;
+              delayMs = DAY_MS;
+            }
+          } else {
+            s.status = "review";
+            s.interval = 4;
+            s.reps = 1;
+            delayMs = 4 * DAY_MS;
+          }
+        } else {
+          if (rating === 1) {
+            s.status = "learning";
+            s.step = 0;
+            s.ease = Math.max(minEase, s.ease - 0.2);
+            s.interval = 0;
+            delayMs = MIN_MS;
+          } else if (rating === 2) {
+            s.ease = Math.max(minEase, s.ease - 0.15);
+            s.interval = Math.max(1, Math.round(s.interval * 1.2));
+            s.reps += 1;
+            delayMs = s.interval * DAY_MS;
+          } else if (rating === 3) {
+            s.interval = Math.max(1, Math.round(s.interval * s.ease));
+            s.reps += 1;
+            delayMs = s.interval * DAY_MS;
+          } else {
+            s.ease += 0.15;
+            s.interval = Math.max(2, Math.round(s.interval * s.ease * 1.3));
+            s.reps += 1;
+            delayMs = s.interval * DAY_MS;
+          }
+        }
+
+        s.due = Date.now() + delayMs;
+        return { state: s, label: formatDelay(delayMs) };
+      }
+
+      function getDeckCounts(deckId, direction) {
+        var now = Date.now();
+        var n = 0, l = 0, d = 0, total = 0;
+        for (var i = 0; i < state.cards.length; i++) {
+          var c = state.cards[i];
+          if (c.deckId !== deckId) continue;
+          total++;
+          var dirs = direction === "mixed" ? ["forward", "reverse"] : [direction];
+          for (var j = 0; j < dirs.length; j++) {
+            var s = ensureSm2(c, dirs[j]);
+            if (s.status === "new") n++;
+            else if (s.status === "learning" && s.due <= now) l++;
+            else if (s.status === "review" && s.due <= now) d++;
+          }
+        }
+        return { total: total, newCount: n, learnCount: l, dueCount: d };
+      }
+
+      function speakText(text, lang) {
+        try {
+          if (!("speechSynthesis" in window) || !text) return;
+          window.speechSynthesis.cancel();
+          var utter = new SpeechSynthesisUtterance(text);
+          utter.lang = lang || "fr-FR";
+          utter.rate = 0.94;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          // Safely ignore if speech synthesis is unavailable
+        }
+      }
+
+      // ==================== NAVIGATION ====================
+      function switchTab(tabName) {
+        var views = document.querySelectorAll(".view");
+        for (var i = 0; i < views.length; i++) {
+          views[i].classList.remove("active");
+        }
+        var target = document.getElementById("view-" + tabName);
+        if (target) target.classList.add("active");
+
+        var navBtns = document.querySelectorAll(".nav-btn");
+        for (var j = 0; j < navBtns.length; j++) {
+          if (navBtns[j].getAttribute("data-tab") === tabName) {
+            navBtns[j].classList.add("active");
+          } else {
+            navBtns[j].classList.remove("active");
+          }
+        }
+
+        if (tabName === "decks") renderDecks();
+        if (tabName === "study") {
+          populateDeckSelects();
+          loadStudyCard();
+        }
+        if (tabName === "cards") {
+          populateDeckSelects();
+          renderCardsList();
+        }
+        if (tabName === "backup") renderStats();
+      }
+
+      function populateDeckSelects() {
+        var studySel = document.getElementById("study-deck-select");
+        var cardsSel = document.getElementById("cards-deck-select");
+        if (!activeDeckId && state.decks.length > 0) {
+          activeDeckId = state.decks[0].id;
+        }
+        var html = "";
+        for (var i = 0; i < state.decks.length; i++) {
+          var d = state.decks[i];
+          var sel = d.id === activeDeckId ? " selected" : "";
+          html += "<option value=\"" + d.id + "\"" + sel + ">" + escapeHtml(d.name) + "</option>";
+        }
+        if (state.decks.length === 0) {
+          html = "<option value=\"\">No Decks Available</option>";
+        }
+        studySel.innerHTML = html;
+        cardsSel.innerHTML = html;
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // ==================== DECKS VIEW ====================
+      function renderDecks() {
+        var container = document.getElementById("decks-list");
+        container.innerHTML = "";
+
+        if (state.decks.length === 0) {
+          var empty = document.createElement("div");
+          empty.className = "panel";
+          empty.style.textAlign = "center";
+          empty.innerHTML = "<p style=\"color:var(--text-muted);\">No decks yet. Create one to begin!</p>";
+          container.appendChild(empty);
+          return;
+        }
+
+        for (var i = 0; i < state.decks.length; i++) {
+          (function (deck) {
+            var fwd = getDeckCounts(deck.id, "forward");
+            var rev = getDeckCounts(deck.id, "reverse");
+            var fwdReady = fwd.newCount + fwd.learnCount + fwd.dueCount;
+            var revReady = rev.newCount + rev.learnCount + rev.dueCount;
+            var langInfo = getLangInfo(deck.lang);
+
+            var cardEl = document.createElement("div");
+            cardEl.className = "deck-card";
+
+            var header = document.createElement("div");
+            header.className = "row-between";
+
+            var titleWrap = document.createElement("div");
+            var h2 = document.createElement("h2");
+            h2.className = "deck-name";
+            h2.textContent = deck.name;
+            var meta = document.createElement("p");
+            meta.className = "deck-meta";
+            meta.textContent = deck.lang + " • " + fwd.total + " cards";
+            titleWrap.appendChild(h2);
+            titleWrap.appendChild(meta);
+
+            var topBtns = document.createElement("div");
+            topBtns.style.display = "flex";
+            topBtns.style.gap = "6px";
+
+            var editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "icon-btn";
+            editBtn.textContent = "✏️";
+            editBtn.title = "Rename Deck";
+            editBtn.addEventListener("click", function () {
+              openDeckModal(deck.id);
+            });
+
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "icon-btn";
+            delBtn.textContent = "🗑️";
+            delBtn.title = "Delete Deck";
+            delBtn.addEventListener("click", function () {
+              deleteDeck(deck.id);
+            });
+
+            topBtns.appendChild(editBtn);
+            topBtns.appendChild(delBtn);
+            header.appendChild(titleWrap);
+            header.appendChild(topBtns);
+            cardEl.appendChild(header);
+
+            var grid = document.createElement("div");
+            grid.className = "counts-grid";
+            grid.innerHTML =
+              "<div><span class=\"count-num\" style=\"color:var(--blue);\">" + fwd.newCount + "</span><span class=\"count-lbl\">New</span></div>" +
+              "<div><span class=\"count-num\" style=\"color:var(--amber);\">" + fwd.learnCount + "</span><span class=\"count-lbl\">Learning</span></div>" +
+              "<div><span class=\"count-num\" style=\"color:var(--emerald);\">" + fwd.dueCount + "</span><span class=\"count-lbl\">Due</span></div>";
+            cardEl.appendChild(grid);
+
+            var actGrid = document.createElement("div");
+            actGrid.className = "deck-actions-grid";
+
+            var fwdBtn = document.createElement("button");
+            fwdBtn.type = "button";
+            fwdBtn.className = "btn btn-primary btn-sm";
+            fwdBtn.textContent = langInfo.code + " → EN (" + fwdReady + ")";
+            fwdBtn.addEventListener("click", function () {
+              activeDeckId = deck.id;
+              state.direction = "forward";
+              saveState();
+              switchTab("study");
+            });
+
+            var revBtn = document.createElement("button");
+            revBtn.type = "button";
+            revBtn.className = "btn btn-violet btn-sm";
+            revBtn.textContent = "EN → " + langInfo.code + " (" + revReady + ")";
+            revBtn.addEventListener("click", function () {
+              activeDeckId = deck.id;
+              state.direction = "reverse";
+              saveState();
+              switchTab("study");
+            });
+
+            actGrid.appendChild(fwdBtn);
+            actGrid.appendChild(revBtn);
+            cardEl.appendChild(actGrid);
+
+            var subRow = document.createElement("div");
+            subRow.style.display = "flex";
+            subRow.style.gap = "8px";
+
+            var mixBtn = document.createElement("button");
+            mixBtn.type = "button";
+            mixBtn.className = "btn btn-soft btn-sm";
+            mixBtn.style.flex = "1";
+            mixBtn.textContent = "⇄ Mixed";
+            mixBtn.addEventListener("click", function () {
+              activeDeckId = deck.id;
+              state.direction = "mixed";
+              saveState();
+              switchTab("study");
+            });
+
+            var browseBtn = document.createElement("button");
+            browseBtn.type = "button";
+            browseBtn.className = "btn btn-soft btn-sm";
+            browseBtn.style.flex = "1";
+            browseBtn.textContent = "Browse Cards";
+            browseBtn.addEventListener("click", function () {
+              activeDeckId = deck.id;
+              switchTab("cards");
+            });
+
+            subRow.appendChild(mixBtn);
+            subRow.appendChild(browseBtn);
+            cardEl.appendChild(subRow);
+
+            container.appendChild(cardEl);
+          })(state.decks[i]);
+        }
+      }
+
+      function openDeckModal(deckId) {
+        editingDeckId = deckId || null;
+        var title = document.getElementById("modal-deck-title");
+        var nameInput = document.getElementById("deck-name-input");
+        var langSelect = document.getElementById("deck-lang-select");
+
+        if (editingDeckId) {
+          var d = state.decks.find(function (x) { return x.id === editingDeckId; });
+          title.textContent = "Edit Deck";
+          nameInput.value = d ? d.name : "";
+          langSelect.value = d ? d.lang : "fr-FR";
+        } else {
+          title.textContent = "New Deck";
+          nameInput.value = "";
+          langSelect.value = "fr-FR";
+        }
+        document.getElementById("modal-deck").classList.add("open");
+      }
+
+      function saveDeckFromModal() {
+        var name = document.getElementById("deck-name-input").value.trim();
+        var lang = document.getElementById("deck-lang-select").value;
+        if (!name) {
+          showToast("Please enter a deck name");
+          return;
+        }
+        if (editingDeckId) {
+          for (var i = 0; i < state.decks.length; i++) {
+            if (state.decks[i].id === editingDeckId) {
+              state.decks[i].name = name;
+              state.decks[i].lang = lang;
+            }
+          }
+          showToast("Deck updated");
+        } else {
+          var newDeck = { id: uid("d"), name: name, lang: lang };
+          state.decks.unshift(newDeck);
+          activeDeckId = newDeck.id;
+          showToast("Deck created");
+        }
+        saveState();
+        document.getElementById("modal-deck").classList.remove("open");
+        renderDecks();
+      }
+
+      function deleteDeck(deckId) {
+        if (state.decks.length <= 1) {
+          showToast("Keep at least one deck");
+          return;
+        }
+        state.decks = state.decks.filter(function (d) { return d.id !== deckId; });
+        state.cards = state.cards.filter(function (c) { return c.deckId !== deckId; });
+        if (activeDeckId === deckId) {
+          activeDeckId = state.decks[0] ? state.decks[0].id : null;
+        }
+        saveState();
+        renderDecks();
+        showToast("Deck removed");
+      }
+
+      // ==================== STUDY VIEW ====================
+      function updateStudyDirectionUI() {
+        var deck = state.decks.find(function (d) { return d.id === activeDeckId; });
+        var info = getLangInfo(deck ? deck.lang : "fr-FR");
+        var fwdBtn = document.getElementById("dir-forward-btn");
+        var revBtn = document.getElementById("dir-reverse-btn");
+        var mixBtn = document.getElementById("dir-mixed-btn");
+
+        fwdBtn.textContent = info.code + " → EN";
+        revBtn.textContent = "EN → " + info.code;
+
+        fwdBtn.classList.toggle("active", state.direction === "forward");
+        revBtn.classList.toggle("active", state.direction === "reverse");
+        mixBtn.classList.toggle("active", state.direction === "mixed");
+
+        var typingBox = document.getElementById("typing-box");
+        var toggleTypeBtn = document.getElementById("toggle-type-btn");
+        if (state.typingOn) {
+          typingBox.classList.remove("hidden");
+          toggleTypeBtn.className = "btn btn-primary btn-sm";
+        } else {
+          typingBox.classList.add("hidden");
+          toggleTypeBtn.className = "btn btn-soft btn-sm";
+        }
+      }
+
+      function buildQueue() {
+        var now = Date.now();
+        var learnDue = [];
+        var revDue = [];
+        var newItems = [];
+        var soonLearn = [];
+        var dirs = state.direction === "mixed" ? ["forward", "reverse"] : [state.direction];
+
+        for (var i = 0; i < state.cards.length; i++) {
+          var c = state.cards[i];
+          if (c.deckId !== activeDeckId) continue;
+          for (var j = 0; j < dirs.length; j++) {
+            var d = dirs[j];
+            var s = ensureSm2(c, d);
+            var item = { card: c, dir: d, sm2: s };
+            if (s.status === "learning" && s.due <= now) learnDue.push(item);
+            else if (s.status === "review" && s.due <= now) revDue.push(item);
+            else if (s.status === "new") newItems.push(item);
+            else if (s.status === "learning" && s.due <= now + 15 * MIN_MS) soonLearn.push(item);
+          }
+        }
+
+        learnDue.sort(function (a, b) { return a.sm2.due - b.sm2.due; });
+        revDue.sort(function (a, b) { return a.sm2.due - b.sm2.due; });
+        soonLearn.sort(function (a, b) { return a.sm2.due - b.sm2.due; });
+
+        if (state.direction === "mixed" && newItems.length > 1) {
+          newItems.sort(function () { return Math.random() - 0.5; });
+        }
+
+        var combined = learnDue.concat(revDue, newItems);
+        if (combined.length === 0) return soonLearn;
+        return combined;
+      }
+
+      function loadStudyCard() {
+        updateStudyDirectionUI();
+        var counts = getDeckCounts(activeDeckId, state.direction);
+        document.getElementById("badge-cnt-new").textContent = counts.newCount;
+        document.getElementById("badge-cnt-learn").textContent = counts.learnCount;
+        document.getElementById("badge-cnt-due").textContent = counts.dueCount;
+
+        var queue = buildQueue();
+        var activeArea = document.getElementById("study-active-area");
+        var doneArea = document.getElementById("study-done-area");
+
+        if (!activeDeckId || queue.length === 0) {
+          currentCard = null;
+          activeArea.classList.add("hidden");
+          doneArea.classList.remove("hidden");
+          return;
+        }
+
+        activeArea.classList.remove("hidden");
+        doneArea.classList.add("hidden");
+
+        var next = queue[0];
+        currentCard = next.card;
+        currentResolvedDir = next.dir;
+        renderCardFace(false);
+      }
+
+      function renderCardFace(showBack) {
+        if (!currentCard) return;
+        isBackShown = showBack;
+
+        var isRev = currentResolvedDir === "reverse";
+        var s = ensureSm2(currentCard, currentResolvedDir);
+        var deck = state.decks.find(function (d) { return d.id === activeDeckId; });
+        var info = getLangInfo(deck ? deck.lang : "fr-FR");
+
+        var box = document.getElementById("flashcard-box");
+        box.classList.toggle("is-back", showBack);
+
+        // Status badge
+        var stBadge = document.getElementById("card-status-badge");
+        if (s.status === "new") {
+          stBadge.textContent = "New";
+          stBadge.className = "badge badge-new";
+        } else if (s.status === "learning") {
+          stBadge.textContent = "Learning";
+          stBadge.className = "badge badge-learn";
+        } else {
+          stBadge.textContent = "Review";
+          stBadge.className = "badge badge-due";
+        }
+
+        // Direction badge
+        var dirBadge = document.getElementById("card-dir-badge");
+        if (isRev) {
+          dirBadge.textContent = "EN → " + info.name;
+          dirBadge.className = "badge badge-rev";
+        } else {
+          dirBadge.textContent = info.name + " → EN";
+          dirBadge.className = "badge badge-fwd";
+        }
+
+        // Tag badge
+        var tagBadge = document.getElementById("card-tag-badge");
+        if (currentCard.tag) {
+          tagBadge.textContent = "#" + currentCard.tag;
+          tagBadge.classList.remove("hidden");
+        } else {
+          tagBadge.classList.add("hidden");
+        }
+
+        var promptText = isRev ? currentCard.back : currentCard.front;
+        var answerText = isRev ? currentCard.front : currentCard.back;
+
+        var backRef = document.getElementById("card-back-ref");
+        var mainText = document.getElementById("card-main-text");
+        var hintArea = document.getElementById("hint-area");
+        var hintBtn = document.getElementById("show-hint-btn");
+        var notesBox = document.getElementById("card-notes-box");
+        var typedCompare = document.getElementById("typed-result-box");
+        var sideLabel = document.getElementById("card-side-label");
+        var backAudioGroup = document.getElementById("back-audio-group");
+        var revealControls = document.getElementById("reveal-controls");
+        var gradeControls = document.getElementById("grade-controls");
+        var typingInput = document.getElementById("typing-input");
+
+        if (!showBack) {
+          typingInput.value = "";
+          backRef.classList.add("hidden");
+          mainText.textContent = promptText;
+          notesBox.classList.add("hidden");
+          typedCompare.classList.add("hidden");
+          backAudioGroup.classList.add("hidden");
+          sideLabel.textContent = "Front (Prompt)";
+          revealControls.classList.remove("hidden");
+          gradeControls.classList.add("hidden");
+
+          if (isRev) {
+            hintArea.classList.remove("hidden");
+            hintBtn.textContent = "💡 Show First-Letter Hint";
+          } else {
+            hintArea.classList.add("hidden");
+          }
+        } else {
+          backRef.textContent = promptText;
+          backRef.classList.remove("hidden");
+          mainText.textContent = answerText;
+          hintArea.classList.add("hidden");
+          sideLabel.textContent = "Back (Answer)";
+          backAudioGroup.classList.remove("hidden");
+          document.getElementById("speak-target-btn").textContent = "🔊 " + info.code;
+
+          if (currentCard.notes) {
+            notesBox.textContent = currentCard.notes;
+            notesBox.classList.remove("hidden");
+          } else {
+            notesBox.classList.add("hidden");
+          }
+
+          var typedVal = typingInput.value.trim();
+          if (typedVal) {
+            typedCompare.textContent = "Your typed answer: " + typedVal;
+            typedCompare.classList.remove("hidden");
+          } else {
+            typedCompare.classList.add("hidden");
+          }
+
+          for (var r = 1; r <= 4; r++) {
+            var sim = simulateSm2(s, r);
+            document.getElementById("int-" + r).textContent = sim.label;
+          }
+
+          revealControls.classList.add("hidden");
+          gradeControls.classList.remove("hidden");
+
+          if (isRev) {
+            speakText(currentCard.front, deck ? deck.lang : "fr-FR");
+          }
+        }
+      }
+
+      function gradeCurrentCard(rating) {
+        if (!currentCard || !isBackShown) return;
+        var s = ensureSm2(currentCard, currentResolvedDir);
+        var updated = simulateSm2(s, rating).state;
+        if (currentResolvedDir === "reverse") {
+          currentCard.sm2Rev = updated;
+        } else {
+          currentCard.sm2 = updated;
+        }
+
+        var key = todayKey();
+        state.history[key] = (state.history[key] || 0) + 1;
+        saveState();
+        renderStats();
+        loadStudyCard();
+      }
+
+      // ==================== CARDS VIEW ====================
+      function renderCardsList() {
+        var list = document.getElementById("cards-list");
+        var query = document.getElementById("cards-search-input").value.trim().toLowerCase();
+        list.innerHTML = "";
+
+        var filtered = [];
+        for (var i = 0; i < state.cards.length; i++) {
+          var c = state.cards[i];
+          if (c.deckId !== activeDeckId) continue;
+          if (query) {
+            var hay = (c.front + " " + c.back + " " + c.notes + " " + c.tag).toLowerCase();
+            if (hay.indexOf(query) === -1) continue;
+          }
+          filtered.push(c);
+        }
+
+        if (filtered.length === 0) {
+          var empty = document.createElement("div");
+          empty.className = "panel";
+          empty.style.textAlign = "center";
+          empty.innerHTML = "<p style=\"color:var(--text-muted); margin:0;\">No matching cards found.</p>";
+          list.appendChild(empty);
+          return;
+        }
+
+        for (var j = 0; j < filtered.length; j++) {
+          (function (card) {
+            var row = document.createElement("div");
+            row.className = "card-item";
+
+            var left = document.createElement("div");
+            left.style.minWidth = "0";
+            left.style.flex = "1";
+
+            var pFront = document.createElement("p");
+            pFront.className = "card-item-front";
+            pFront.textContent = card.front;
+
+            var pBack = document.createElement("p");
+            pBack.className = "card-item-back";
+            pBack.textContent = card.back;
+
+            left.appendChild(pFront);
+            left.appendChild(pBack);
+
+            if (card.notes || card.tag) {
+              var pNotes = document.createElement("p");
+              pNotes.className = "card-item-notes";
+              pNotes.textContent = (card.tag ? "#" + card.tag + " • " : "") + (card.notes || "");
+              left.appendChild(pNotes);
+            }
+
+            var right = document.createElement("div");
+            right.style.display = "flex";
+            right.style.gap = "6px";
+
+            var deck = state.decks.find(function (d) { return d.id === activeDeckId; });
+
+            var spkBtn = document.createElement("button");
+            spkBtn.type = "button";
+            spkBtn.className = "icon-btn";
+            spkBtn.textContent = "🔊";
+            spkBtn.addEventListener("click", function () {
+              speakText(card.front, deck ? deck.lang : "fr-FR");
+            });
+
+            var edBtn = document.createElement("button");
+            edBtn.type = "button";
+            edBtn.className = "icon-btn";
+            edBtn.textContent = "✏️";
+            edBtn.addEventListener("click", function () {
+              openCardModal(card.id);
+            });
+
+            var dlBtn = document.createElement("button");
+            dlBtn.type = "button";
+            dlBtn.className = "icon-btn";
+            dlBtn.textContent = "🗑️";
+            dlBtn.addEventListener("click", function () {
+              state.cards = state.cards.filter(function (x) { return x.id !== card.id; });
+              saveState();
+              renderCardsList();
+              showToast("Card deleted");
+            });
+
+            right.appendChild(spkBtn);
+            right.appendChild(edBtn);
+            right.appendChild(dlBtn);
+
+            row.appendChild(left);
+            row.appendChild(right);
+            list.appendChild(row);
+          })(filtered[j]);
+        }
+      }
+
+      function openCardModal(cardId) {
+        editingCardId = cardId || null;
+        var title = document.getElementById("modal-card-title");
+        var fIn = document.getElementById("card-front-input");
+        var bIn = document.getElementById("card-back-input");
+        var nIn = document.getElementById("card-notes-input");
+        var tIn = document.getElementById("card-tag-input");
+
+        if (editingCardId) {
+          var c = state.cards.find(function (x) { return x.id === editingCardId; });
+          title.textContent = "Edit Flashcard";
+          fIn.value = c ? c.front : "";
+          bIn.value = c ? c.back : "";
+          nIn.value = c ? c.notes : "";
+          tIn.value = c ? c.tag : "";
+        } else {
+          title.textContent = "Add Flashcard";
+          fIn.value = "";
+          bIn.value = "";
+          nIn.value = "";
+          tIn.value = "";
+        }
+        document.getElementById("modal-card").classList.add("open");
+      }
+
+      function saveCardFromModal() {
+        var front = document.getElementById("card-front-input").value.trim();
+        var back = document.getElementById("card-back-input").value.trim();
+        var notes = document.getElementById("card-notes-input").value.trim();
+        var tag = document.getElementById("card-tag-input").value.trim().replace(/^#/, "");
+
+        if (!front || !back) {
+          showToast("Enter both front and back text");
+          return;
+        }
+
+        if (editingCardId) {
+          for (var i = 0; i < state.cards.length; i++) {
+            if (state.cards[i].id === editingCardId) {
+              state.cards[i].front = front;
+              state.cards[i].back = back;
+              state.cards[i].notes = notes;
+              state.cards[i].tag = tag;
+            }
+          }
+          showToast("Card updated");
+        } else {
+          state.cards.unshift(makeCard(activeDeckId, front, back, notes, tag));
+          showToast("Card added");
+        }
+
+        saveState();
+        document.getElementById("modal-card").classList.remove("open");
+        renderCardsList();
+      }
+
+      function saveBulkCards() {
+        var raw = document.getElementById("bulk-textarea").value;
+        var lines = raw.split(/\r?\n/);
+        var added = 0;
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (!line) continue;
+          var parts = line.indexOf("\t") !== -1 ? line.split("\t") : line.split(";");
+          if (parts.length >= 2) {
+            var front = parts[0].trim();
+            var back = parts[1].trim();
+            var notes = parts[2] ? parts[2].trim() : "";
+            if (front && back) {
+              state.cards.unshift(makeCard(activeDeckId, front, back, notes, ""));
+              added++;
+            }
+          }
+        }
+        if (added === 0) {
+          showToast("Use format: Front ; Back");
+          return;
+        }
+        saveState();
+        document.getElementById("bulk-textarea").value = "";
+        document.getElementById("modal-bulk").classList.remove("open");
+        renderCardsList();
+        showToast("Imported " + added + " cards");
+      }
+
+      // ==================== STATS & BACKUP ====================
+      function renderStats() {
+        var todayCount = state.history[todayKey()] || 0;
+        document.getElementById("header-reviewed-pill").textContent = "Today: " + todayCount;
+        document.getElementById("stat-total-cards").textContent = state.cards.length;
+        document.getElementById("stat-today-reviews").textContent = todayCount;
+        document.getElementById("stat-storage-mode").textContent = storageAvailable ? "Saved" : "Session";
+      }
+
+      function exportBackupJson() {
+        try {
+          var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "linguacards-backup-" + todayKey() + ".json";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("Backup downloaded");
+        } catch (e) {
+          showToast("Export failed on this browser");
+        }
+      }
+
+      function handleImportFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var text = String(ev.target.result || "");
+          try {
+            var parsed = JSON.parse(text);
+            if (parsed && Array.isArray(parsed.decks) && Array.isArray(parsed.cards)) {
+              state = parsed;
+              if (!state.history) state.history = {};
+              if (!state.direction) state.direction = "forward";
+              activeDeckId = state.decks[0] ? state.decks[0].id : null;
+              saveState();
+              renderStats();
+              renderDecks();
+              showToast("Backup restored (" + state.cards.length + " cards)");
+              return;
+            }
+          } catch (jsonErr) {
+            // Fall through to CSV/TSV line import into active deck
+          }
+
+          var lines = text.split(/\r?\n/);
+          var count = 0;
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (!line) continue;
+            var parts = line.indexOf("\t") !== -1 ? line.split("\t") : (line.indexOf(";") !== -1 ? line.split(";") : line.split(","));
+            if (parts.length >= 2 && parts[0].trim() && parts[1].trim()) {
+              state.cards.unshift(makeCard(activeDeckId, parts[0].trim(), parts[1].trim(), parts[2] ? parts[2].trim() : "", ""));
+              count++;
+            }
+          }
+          if (count > 0) {
+            saveState();
+            renderStats();
+            renderDecks();
+            showToast("Imported " + count + " cards");
+          } else {
+            showToast("Unrecognized file format");
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // ==================== INIT & EVENT BINDING ====================
+      function initTheme() {
+        try {
+          var saved = window.localStorage.getItem(THEME_KEY);
+          if (saved === "dark" || (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (e) {}
+      }
+
+      function bindEvents() {
+        // Theme toggle
+        document.getElementById("theme-toggle-btn").addEventListener("click", function () {
+          var isDark = document.documentElement.classList.toggle("dark");
+          try {
+            window.localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+          } catch (e) {}
+        });
+
+        // Bottom Tabs
+        var navBtns = document.querySelectorAll(".nav-btn");
+        for (var i = 0; i < navBtns.length; i++) {
+          (function (btn) {
+            btn.addEventListener("click", function () {
+              switchTab(btn.getAttribute("data-tab"));
+            });
+          })(navBtns[i]);
+        }
+
+        // Decks Modal
+        document.getElementById("new-deck-btn").addEventListener("click", function () {
+          openDeckModal(null);
+        });
+        document.getElementById("cancel-deck-modal").addEventListener("click", function () {
+          document.getElementById("modal-deck").classList.remove("open");
+        });
+        document.getElementById("save-deck-modal").addEventListener("click", saveDeckFromModal);
+
+        // Study Controls
+        document.getElementById("study-deck-select").addEventListener("change", function (e) {
+          activeDeckId = e.target.value;
+          loadStudyCard();
+        });
+
+        document.getElementById("dir-forward-btn").addEventListener("click", function () {
+          state.direction = "forward";
+          saveState();
+          loadStudyCard();
+        });
+        document.getElementById("dir-reverse-btn").addEventListener("click", function () {
+          state.direction = "reverse";
+          saveState();
+          loadStudyCard();
+        });
+        document.getElementById("dir-mixed-btn").addEventListener("click", function () {
+          state.direction = "mixed";
+          saveState();
+          loadStudyCard();
+        });
+
+        document.getElementById("swap-dir-btn").addEventListener("click", function () {
+          if (!currentCard) {
+            state.direction = state.direction === "reverse" ? "forward" : "reverse";
+            saveState();
+            loadStudyCard();
+            return;
+          }
+          currentResolvedDir = currentResolvedDir === "reverse" ? "forward" : "reverse";
+          renderCardFace(false);
+          showToast(currentResolvedDir === "reverse" ? "Swapped: English → Target" : "Swapped: Target → English");
+        });
+
+        document.getElementById("toggle-type-btn").addEventListener("click", function () {
+          state.typingOn = !state.typingOn;
+          saveState();
+          updateStudyDirectionUI();
+          if (state.typingOn) {
+            document.getElementById("typing-input").focus();
+          }
+        });
+
+        document.getElementById("clear-type-btn").addEventListener("click", function () {
+          document.getElementById("typing-input").value = "";
+          document.getElementById("typing-input").focus();
+        });
+
+        var accentKeys = document.querySelectorAll(".accent-key");
+        for (var k = 0; k < accentKeys.length; k++) {
+          (function (keyBtn) {
+            keyBtn.addEventListener("click", function () {
+              var inp = document.getElementById("typing-input");
+              inp.value += keyBtn.getAttribute("data-char");
+              inp.focus();
+            });
+          })(accentKeys[k]);
+        }
+
+        document.getElementById("show-hint-btn").addEventListener("click", function () {
+          if (!currentCard) return;
+          var words = currentCard.front.trim().split(/\s+/);
+          var hint = words.map(function (w) {
+            return w.charAt(0) + new Array(Math.max(2, Math.min(w.length, 6))).join("•");
+          }).join(" ");
+          document.getElementById("show-hint-btn").textContent = "💡 " + hint;
+        });
+
+        document.getElementById("speak-front-btn").addEventListener("click", function () {
+          if (!currentCard) return;
+          var deck = state.decks.find(function (d) { return d.id === activeDeckId; });
+          if (currentResolvedDir === "reverse") {
+            speakText(currentCard.back, "en-US");
+          } else {
+            speakText(currentCard.front, deck ? deck.lang : "fr-FR");
+          }
+        });
+
+        document.getElementById("speak-target-btn").addEventListener("click", function () {
+          if (!currentCard) return;
+          var deck = state.decks.find(function (d) { return d.id === activeDeckId; });
+          speakText(currentCard.front, deck ? deck.lang : "fr-FR");
+        });
+
+        document.getElementById("speak-en-btn").addEventListener("click", function () {
+          if (!currentCard) return;
+          speakText(currentCard.back, "en-US");
+        });
+
+        document.getElementById("reveal-answer-btn").addEventListener("click", function () {
+          renderCardFace(true);
+        });
+
+        var rateBtns = document.querySelectorAll(".rate-btn");
+        for (var r = 0; r < rateBtns.length; r++) {
+          (function (rBtn) {
+            rBtn.addEventListener("click", function () {
+              gradeCurrentCard(parseInt(rBtn.getAttribute("data-rate"), 10));
+            });
+          })(rateBtns[r]);
+        }
+
+        document.getElementById("done-swap-btn").addEventListener("click", function () {
+          state.direction = state.direction === "reverse" ? "forward" : "reverse";
+          saveState();
+          loadStudyCard();
+        });
+        document.getElementById("done-decks-btn").addEventListener("click", function () {
+          switchTab("decks");
+        });
+
+        // Cards View Controls
+        document.getElementById("cards-deck-select").addEventListener("change", function (e) {
+          activeDeckId = e.target.value;
+          renderCardsList();
+        });
+        document.getElementById("cards-search-input").addEventListener("input", renderCardsList);
+        document.getElementById("open-add-card-btn").addEventListener("click", function () {
+          openCardModal(null);
+        });
+        document.getElementById("cancel-card-modal").addEventListener("click", function () {
+          document.getElementById("modal-card").classList.remove("open");
+        });
+        document.getElementById("save-card-modal").addEventListener("click", saveCardFromModal);
+
+        document.getElementById("open-bulk-btn").addEventListener("click", function () {
+          document.getElementById("modal-bulk").classList.add("open");
+        });
+        document.getElementById("cancel-bulk-modal").addEventListener("click", function () {
+          document.getElementById("modal-bulk").classList.remove("open");
+        });
+        document.getElementById("save-bulk-modal").addEventListener("click", saveBulkCards);
+
+        // Backup View Controls
+        document.getElementById("export-json-btn").addEventListener("click", exportBackupJson);
+        document.getElementById("import-file-btn").addEventListener("click", function () {
+          document.getElementById("import-file-input").click();
+        });
+        document.getElementById("import-file-input").addEventListener("change", function (e) {
+          if (e.target.files && e.target.files[0]) {
+            handleImportFile(e.target.files[0]);
+            e.target.value = "";
+          }
+        });
+        document.getElementById("reset-demo-btn").addEventListener("click", function () {
+          state = buildDefaultState();
+          activeDeckId = state.decks[0].id;
+          saveState();
+          renderStats();
+          renderDecks();
+          showToast("Reset to starter decks");
+        });
+      }
+
+      // Start Application
+      initTheme();
+      loadState();
+      if (state.decks.length > 0) {
+        activeDeckId = state.decks[0].id;
+      }
+      bindEvents();
+      renderStats();
+      renderDecks();
+    })();
+  </script>
+</body>
+</html>
