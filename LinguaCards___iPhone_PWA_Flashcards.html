@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>LinguaCards — iPhone Flashcards</title>
+
+  <!-- iOS Progressive Web App (PWA) Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LinguaCards" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="pwa-manifest" rel="manifest" href="" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+
+    html, body {
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+      padding-left: var(--sal);
+      padding-right: var(--sar);
+    }
+
+    .ios-header {
+      padding-top: calc(var(--sat) + 0.5rem);
+    }
+
+    .ios-bottom-nav {
+      padding-bottom: calc(var(--sab) + 0.45rem);
+    }
+
+    .ios-main-pad {
+      padding-bottom: calc(var(--sab) + 6.25rem);
+    }
+
+    /* 3D Card Flip Perspective */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+    .preserve-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .backface-hidden {
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+
+    /* Swipe Feedback Overlay */
+    #swipe-badge {
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    /* Clean scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- iOS Safari "Add to Home Screen" Instruction Banner -->
+  <div id="ios-install-banner" class="hidden bg-indigo-600 text-white px-4 py-2.5 text-xs sm:text-sm shadow-md z-40 ios-header">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-lg shrink-0">📲</span>
+        <p class="leading-snug">
+          <strong>Install as iPhone App:</strong> Tap <strong>Share</strong>
+          <svg class="w-4 h-4 inline-block mx-0.5 -mt-1" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4" />
+          </svg>
+          in Safari, then choose <strong>Add to Home Screen</strong> for full-screen mode & safe offline storage.
+        </p>
+      </div>
+      <button onclick="app.dismissInstallBanner()" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold shrink-0" aria-label="Dismiss">✕</button>
+    </div>
+  </div>
+
+  <!-- Top App Bar -->
+  <header id="app-top-header" class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800 ios-header">
+    <div class="max-w-3xl mx-auto px-4 pb-2.5 flex items-center justify-between gap-2">
+      <!-- Brand Title -->
+      <button onclick="app.switchTab('decks')" class="flex items-center gap-2.5 text-left focus:outline-none">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-sm font-extrabold text-sm">
+          LC
+        </div>
+        <div>
+          <span class="font-bold text-base tracking-tight block leading-none">LinguaCards</span>
+          <span id="storage-status-pill" class="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Saved locally
+          </span>
+        </div>
+      </button>
+
+      <!-- Compact Daily Stats -->
+      <div class="flex items-center gap-2.5 bg-slate-100 dark:bg-slate-800/90 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200/70 dark:border-slate-700/70">
+        <span title="Reviewed today" class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="stat-today">0</span>
+        </span>
+        <span class="text-slate-300 dark:text-slate-600">•</span>
+        <span title="Daily streak" class="flex items-center gap-0.5">
+          <span>🔥</span>
+          <span id="stat-streak">0d</span>
+        </span>
+        <span class="text-slate-300 dark:text-slate-600">•</span>
+        <span title="Recall accuracy" id="stat-retention" class="text-indigo-600 dark:text-indigo-400">—</span>
+      </div>
+
+      <!-- Theme Toggle -->
+      <button onclick="app.toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 active:scale-95 transition" title="Toggle Dark/Light Theme">
+        <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Scrollable Viewport -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 ios-main-pad">
+
+    <!-- ==================== TAB 1: DECKS ==================== -->
+    <section id="tab-decks" class="space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight">Your Decks</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tap a deck to start studying with spaced repetition.</p>
+        </div>
+        <button onclick="app.openDeckModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-sm shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          New Deck
+        </button>
+      </div>
+
+      <!-- Queue Legend -->
+      <div class="flex items-center justify-between bg-white dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span> New</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Learning</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Due Review</span>
+      </div>
+
+      <!-- Decks List -->
+      <div id="decks-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 2: STUDY SESSION ==================== -->
+    <section id="tab-study" class="hidden space-y-4">
+      <!-- Study Sub-header -->
+      <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3.5 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+        <div class="min-w-0 flex-1">
+          <select id="study-deck-switcher" onchange="app.startStudy(this.value)" class="w-full bg-transparent font-bold text-sm sm:text-base truncate focus:outline-none cursor-pointer"></select>
+        </div>
+        <div class="flex items-center gap-2.5 text-xs font-bold shrink-0 px-2">
+          <span id="study-count-new" class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400">0</span>
+          <span id="study-count-learn" class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400">0</span>
+          <span id="study-count-due" class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400">0</span>
+        </div>
+      </div>
+
+      <!-- Active Flashcard Container -->
+      <div id="study-card-area" class="space-y-4">
+        <div class="perspective-1000 w-full relative">
+          <!-- Visual Swipe Direction Badge -->
+          <div id="swipe-badge" class="opacity-0 pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full font-extrabold text-sm shadow-lg bg-indigo-600 text-white">
+            Good
+          </div>
+
+          <div id="flashcard-inner" class="preserve-3d relative w-full min-h-[330px] sm:min-h-[370px] cursor-pointer select-none">
+            
+            <!-- FRONT FACE -->
+            <div class="backface-hidden absolute inset-0 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md p-6 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span id="card-badge-front" class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-400">New</span>
+                  <span id="card-tag-front" class="hidden px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">#tag</span>
+                </div>
+                <button type="button" onclick="app.speakFront(event)" class="tts-btn p-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400 transition" title="Pronounce">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="my-auto text-center px-2 py-4">
+                <p id="card-front-text" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white break-words leading-tight">Bonjour</p>
+              </div>
+
+              <div class="text-center">
+                <span class="text-xs text-slate-400 dark:text-slate-500">Tap card to flip</span>
+              </div>
+            </div>
+
+            <!-- BACK FACE -->
+            <div class="backface-hidden rotate-y-180 absolute inset-0 bg-white dark:bg-slate-900 rounded-3xl border-2 border-indigo-500/40 shadow-md p-6 flex flex-col justify-between overflow-y-auto">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">Answer</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="app.speakFront(event)" class="tts-btn px-3 py-2 rounded-xl bg-slate-100 active:scale-95 text-slate-700 dark:bg-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 transition">
+                    🔊 Front
+                  </button>
+                  <button type="button" onclick="app.speakBack(event)" class="tts-btn px-3 py-2 rounded-xl bg-slate-100 active:scale-95 text-slate-700 dark:bg-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 transition">
+                    🔊 Back
+                  </button>
+                </div>
+              </div>
+
+              <div class="my-auto text-center space-y-3 py-3">
+                <p id="card-back-prompt-ref" class="text-sm font-semibold text-slate-400 dark:text-slate-500">Bonjour</p>
+                <p id="card-back-text" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white break-words leading-snug">Hello / Good morning</p>
+                <div id="card-notes-box" class="hidden max-w-md mx-auto pt-3 border-t border-slate-100 dark:border-slate-800">
+                  <p id="card-notes-text" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line"></p>
+                </div>
+              </div>
+
+              <div class="text-center">
+                <span class="text-[11px] text-slate-400 dark:text-slate-500">Tap rating below or swipe (← Again • ↓ Hard • → Good • ↑ Easy)</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Thumb-Friendly Bottom Study Action Area -->
+        <div>
+          <div id="controls-show-answer">
+            <button onclick="app.flipCard()" class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-base shadow-md shadow-indigo-600/20 transition">
+              Show Answer
+            </button>
+          </div>
+
+          <div id="controls-ratings" class="hidden grid grid-cols-4 gap-2">
+            <button onclick="app.rateCard(1)" class="flex flex-col items-center justify-center py-3.5 px-1 rounded-2xl bg-rose-50 active:scale-95 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300 transition">
+              <span id="interval-1" class="text-[11px] font-mono font-bold opacity-80">&lt;1m</span>
+              <span class="font-extrabold text-sm">Again</span>
+            </button>
+
+            <button onclick="app.rateCard(2)" class="flex flex-col items-center justify-center py-3.5 px-1 rounded-2xl bg-amber-50 active:scale-95 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 text-amber-700 dark:text-amber-300 transition">
+              <span id="interval-2" class="text-[11px] font-mono font-bold opacity-80">6m</span>
+              <span class="font-extrabold text-sm">Hard</span>
+            </button>
+
+            <button onclick="app.rateCard(3)" class="flex flex-col items-center justify-center py-3.5 px-1 rounded-2xl bg-emerald-50 active:scale-95 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 transition">
+              <span id="interval-3" class="text-[11px] font-mono font-bold opacity-80">10m</span>
+              <span class="font-extrabold text-sm">Good</span>
+            </button>
+
+            <button onclick="app.rateCard(4)" class="flex flex-col items-center justify-center py-3.5 px-1 rounded-2xl bg-sky-50 active:scale-95 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/80 text-sky-700 dark:text-sky-300 transition">
+              <span id="interval-4" class="text-[11px] font-mono font-bold opacity-80">4d</span>
+              <span class="font-extrabold text-sm">Easy</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Session Complete Card -->
+      <div id="study-complete-area" class="hidden bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4 shadow-sm">
+        <div class="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto text-3xl">
+          🎉
+        </div>
+        <h3 class="text-xl font-extrabold">Deck Complete for Now!</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+          You've reviewed every card currently due in this deck. Switch decks or add more cards to keep going.
+        </p>
+        <div class="flex justify-center gap-2.5 pt-2">
+          <button onclick="app.switchTab('decks')" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm active:scale-95 transition">
+            All Decks
+          </button>
+          <button onclick="app.switchTab('cards')" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-sm active:scale-95 transition">
+            Manage Cards
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CARDS BROWSER & EDITOR ==================== -->
+    <section id="tab-cards" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex-1">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Active Deck</label>
+          <select id="manage-deck-select" onchange="app.onManageDeckChange(this.value)" class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="app.openBulkImportModal()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-semibold text-xs sm:text-sm active:scale-95 transition">
+            Bulk Paste
+          </button>
+          <button onclick="app.openCardModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-xs sm:text-sm shadow-sm active:scale-95 transition">
+            + Add Card
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Tag Filter -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="sm:col-span-2 relative">
+          <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="manage-search-input" type="text" oninput="app.renderManageCards()" placeholder="Search French, English, or notes..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <select id="manage-tag-filter" onchange="app.renderManageCards()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="">All Topics / Tags</option>
+        </select>
+      </div>
+
+      <p id="manage-count-label" class="text-xs text-slate-500 dark:text-slate-400 font-medium">0 cards</p>
+
+      <div id="manage-cards-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: BACKUP & STORAGE ==================== -->
+    <section id="tab-backup" class="hidden space-y-4">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight">Backup & Storage</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Keep your flashcard progress safe on iPhone or transfer between devices.</p>
+      </div>
+
+      <!-- Storage Diagnostics Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base">Device Storage Status</h2>
+          <span id="backup-mode-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">Browser Mode</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl text-center">
+          <div>
+            <span id="diag-decks" class="block text-lg font-extrabold">0</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Decks</span>
+          </div>
+          <div class="border-x border-slate-200 dark:border-slate-700">
+            <span id="diag-cards" class="block text-lg font-extrabold">0</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Total Cards</span>
+          </div>
+          <div>
+            <span id="diag-size" class="block text-lg font-extrabold">0 KB</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Storage Used</span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          <strong>iPhone Tip:</strong> Safari automatically clears website storage if you don't visit a regular browser tab for 7 days. Adding LinguaCards to your <strong>Home Screen</strong> protects your data, and downloading a JSON backup lets you restore anytime via iCloud Drive / iPhone Files.
+        </p>
+      </div>
+
+      <!-- Export Backup -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+        <h2 class="font-bold text-base">1. Export Full Backup (.json)</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Save all decks, cards, SM-2 intervals, and review streaks to your iPhone Files or computer.</p>
+        <button onclick="app.exportJSON()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm shadow-sm transition">
+          Download Backup (.json)
+        </button>
+      </div>
+
+      <!-- Import File Picker (JSON or CSV) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+        <h2 class="font-bold text-base">2. Import Backup (.json) or CSV File</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Pick a <strong>.json</strong> backup to restore all decks, or pick a <strong>.csv / .txt</strong> file (<code class="font-mono">Front, Back, Notes</code>) to import cards into your active deck.
+        </p>
+        <label class="flex items-center justify-center gap-2 w-full py-3.5 px-4 rounded-xl border-2 border-dashed border-indigo-300 dark:border-indigo-700 bg-indigo-50/50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 font-bold text-sm cursor-pointer active:scale-[0.99] transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Choose File (.json or .csv)</span>
+          <input id="native-file-input" type="file" accept=".json,.csv,.txt,application/json,text/csv,text/plain" onchange="app.handleFileUpload(event)" class="hidden" />
+        </label>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== iOS BOTTOM TAB BAR ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800 ios-bottom-nav">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 pt-1.5 px-2">
+      <button id="nav-btn-decks" onclick="app.switchTab('decks')" class="nav-tab-btn flex flex-col items-center justify-center py-1 text-indigo-600 dark:text-indigo-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+        <span class="text-[10px] font-bold mt-0.5">Decks</span>
+      </button>
+
+      <button id="nav-btn-study" onclick="app.switchTab('study')" class="nav-tab-btn flex flex-col items-center justify-center py-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span class="text-[10px] font-bold mt-0.5">Study</span>
+      </button>
+
+      <button id="nav-btn-cards" onclick="app.switchTab('cards')" class="nav-tab-btn flex flex-col items-center justify-center py-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span class="text-[10px] font-bold mt-0.5">Cards</span>
+      </button>
+
+      <button id="nav-btn-backup" onclick="app.switchTab('backup')" class="nav-tab-btn flex flex-col items-center justify-center py-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span class="text-[10px] font-bold mt-0.5">Backup</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODALS ==================== -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+    
+    <!-- Deck Modal -->
+    <div id="modal-deck" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-deck-title" class="text-lg font-extrabold">Create New Deck</h3>
+        <button onclick="app.closeModals()" class="p-1.5 rounded-lg text-slate-400">✕</button>
+      </div>
+      <form onsubmit="app.saveDeckForm(event)" class="space-y-4">
+        <input type="hidden" id="deck-form-id" />
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Deck Name</label>
+          <input id="deck-form-name" type="text" required placeholder="e.g., French Travel Phrases" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Pronunciation Language</label>
+          <select id="deck-form-lang" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="fr-FR">French (fr-FR)</option>
+            <option value="es-ES">Spanish (es-ES)</option>
+            <option value="de-DE">German (de-DE)</option>
+            <option value="it-IT">Italian (it-IT)</option>
+            <option value="ja-JP">Japanese (ja-JP)</option>
+            <option value="ko-KR">Korean (ko-KR)</option>
+            <option value="pt-BR">Portuguese (pt-BR)</option>
+            <option value="zh-CN">Mandarin Chinese (zh-CN)</option>
+            <option value="en-US">English (en-US)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="app.closeModals()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-500">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white">Save Deck</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Card Add/Edit Modal -->
+    <div id="modal-card" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-card-title" class="text-lg font-extrabold">Add Flashcard</h3>
+        <button onclick="app.closeModals()" class="p-1.5 rounded-lg text-slate-400">✕</button>
+      </div>
+      <form onsubmit="app.saveCardForm(event)" class="space-y-3.5">
+        <input type="hidden" id="card-form-id" />
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Front (Target Language)</label>
+          <input id="card-form-front" type="text" required placeholder="e.g., Bonjour" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Back (Translation)</label>
+          <input id="card-form-back" type="text" required placeholder="e.g., Hello / Good day" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Topic Tag (Optional)</label>
+            <input id="card-form-tag" type="text" placeholder="e.g., greetings" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-end pb-2">
+            <label id="card-keep-open-wrap" class="inline-flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
+              <input id="card-form-keep-open" type="checkbox" checked class="rounded text-indigo-600" />
+              Keep open for next card
+            </label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Phonetics & Example Notes</label>
+          <textarea id="card-form-notes" rows="2" placeholder="e.g., [bohn-ZHOOR] — Bonjour, comment ça va ?" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="app.closeModals()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-500">Close</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white">Save Card</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Bulk Paste Modal -->
+    <div id="modal-bulk" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">Bulk Paste Cards</h3>
+        <button onclick="app.closeModals()" class="p-1.5 rounded-lg text-slate-400">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        One card per line: <code class="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">Front, Back, Optional Notes</code>
+      </p>
+      <textarea id="bulk-textarea" rows="6" placeholder="Le chat, The cat, [luh shah]&#10;Le chien, The dog, [luh shyehn]" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="app.closeModals()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-500">Cancel</button>
+        <button type="button" onclick="app.processBulkText(document.getElementById('bulk-textarea').value)" class="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white">Import</button>
+      </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="modal-confirm" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-lg font-extrabold">Confirm</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300">Are you sure?</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="app.closeModals()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-500">Cancel</button>
+        <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white">Delete</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 -translate-y-24 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-bold whitespace-nowrap">
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    /**
+     * LinguaCards iPhone PWA — Spaced Repetition Engine & Starter French Curriculum
+     */
+    const STORAGE_KEY = 'linguacards_ios_pwa_v2';
+    const THEME_KEY = 'linguacards_theme';
+    const INSTALL_DISMISSED_KEY = 'linguacards_ios_banner_dismissed';
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const MIN_MS = 60 * 1000;
+
+    // Comprehensive 125+ Card Starter French Curriculum
+    const STARTER_FRENCH_CARDS = [
+      // 1. Greetings & Goodbyes
+      ['Bonjour', 'Hello / Good morning / Good day', 'greetings', '[bohn-ZHOOR]\nStandard polite greeting used throughout the day until evening.'],
+      ['Bonsoir', 'Good evening', 'greetings', '[bohn-SWAHR]\nUsed in the late afternoon and evening (typically after 6 PM).'],
+      ['Salut', 'Hi / Bye (informal)', 'greetings', '[sah-LOO]\nCasual greeting or farewell for friends, family, and peers.'],
+      ['Au revoir', 'Goodbye', 'greetings', '[oh ruh-VWAHR]\nLiterally "until we see each other again." Standard polite farewell.'],
+      ['À bientôt', 'See you soon', 'greetings', '[ah byehn-TOH]\nWarm farewell when you expect to see the person again before long.'],
+      ['À demain', 'See you tomorrow', 'greetings', '[ah duh-MEHN]\nUsed when you will see someone the following day.'],
+      ['À tout à l’heure', 'See you in a little while (same day)', 'greetings', '[ah too-tah-LUHR]\nUsed when you will see the person again later that same day.'],
+      ['Bonne journée', 'Have a nice day', 'greetings', '[bun zhoor-NAY]\nSaid when parting ways during the daytime.'],
+      ['Bonne soirée', 'Have a nice evening', 'greetings', '[bun swah-RAY]\nSaid when parting ways in the evening.'],
+      ['Bonne nuit', 'Good night', 'greetings', '[bun NWEE]\nOnly used right before going to bed/sleep.'],
+      ['Enchanté / Enchantée', 'Nice to meet you', 'greetings', '[ahn-shahn-TAY]\nAdd an extra "e" in writing if you are female.'],
+      ['Bienvenue', 'Welcome', 'greetings', '[byehn-vuh-NOO]\nBienvenue en France ! — Welcome to France!'],
+
+      // 2. Polite Phrases & Basics
+      ['S’il vous plaît', 'Please (formal / plural)', 'polite', '[seel voo PLEH]\nUse with strangers, shopkeepers, waiters, and elders.'],
+      ['S’il te plaît', 'Please (informal)', 'polite', '[seel tuh PLEH]\nUse with friends, children, and close family.'],
+      ['Merci', 'Thank you', 'polite', '[mehr-SEE]\nEssential everyday thanks.'],
+      ['Merci beaucoup', 'Thank you very much', 'polite', '[mehr-SEE boh-KOO]\nWarm, emphatic expression of gratitude.'],
+      ['De rien', 'You’re welcome / No problem', 'polite', '[duh RYEHN]\nLiterally "of nothing." Common everyday response to merci.'],
+      ['Je vous en prie', 'You’re welcome (polite / formal)', 'polite', '[zhuh vooz ahn PREE]\nPolite, elevated response to merci or an apology.'],
+      ['Excusez-moi', 'Excuse me (formal)', 'polite', '[eks-koo-zay MWAH]\nUsed to get someone’s attention or apologize politely.'],
+      ['Pardon', 'Sorry / Pardon me', 'polite', '[par-DOHN]\nUsed when bumping into someone in a crowd or asking someone to repeat.'],
+      ['Désolé / Désolée', 'I’m sorry', 'polite', '[day-zoh-LAY]\nJe suis désolé(e) — Used for sincere apologies.'],
+      ['Oui', 'Yes', 'polite', '[WEE]\nStandard affirmative. In casual speech often sounds like "ouais" [weh].'],
+      ['Non', 'No', 'polite', '[NOHN]\nStandard negative.'],
+      ['Peut-être', 'Maybe / Perhaps', 'polite', '[puh-TETR]\nPeut-être demain — Maybe tomorrow.'],
+      ['D’accord', 'Okay / Agreed', 'polite', '[dah-KOR]\nVery common way to say "OK" or "sounds good."'],
+      ['Bien sûr', 'Of course', 'polite', '[byehn SOOR]\nOui, bien sûr ! — Yes, of course!'],
+
+      // 3. Introductions & Small Talk
+      ['Comment ça va ?', 'How are you? / How’s it going?', 'small-talk', '[koh-MAHN sah VAH]\nShortened in casual speech to simply "Ça va ?"'],
+      ['Ça va bien, merci', 'I’m doing well, thank you', 'small-talk', '[sah vah BYEHN mehr-SEE]\nStandard reply to "Comment ça va ?"'],
+      ['Comme ci, comme ça', 'So-so', 'small-talk', '[kum SEE kum SAH]\nAlso common: "Bof" or "Pas mal" (not bad).'],
+      ['Pas mal', 'Not bad', 'small-talk', '[pah MAL]\nVery natural French response to "Ça va ?"'],
+      ['Et vous ? / Et toi ?', 'And you? (formal / informal)', 'small-talk', '[ay VOO / ay TWAH]\nAlways bounce the question back politely!'],
+      ['Comment vous appelez-vous ?', 'What is your name? (formal)', 'small-talk', '[koh-MAHN vooz ah-puh-lay VOO]\nInformal: Comment tu t’appelles ? [koh-MAHN too tah-PEL]'],
+      ['Je m’appelle...', 'My name is...', 'small-talk', '[zhuh mah-PEL]\nJe m’appelle Alex. — My name is Alex.'],
+      ['D’où venez-vous ?', 'Where are you from? (formal)', 'small-talk', '[doo vuh-nay VOO]\nInformal: D’où viens-tu ? [doo vyehn TOO]'],
+      ['Je viens des États-Unis', 'I come from the United States', 'small-talk', '[zhuh vyehn dayz ay-tah-zoo-NEE]\nJe suis américain(e) — I am American.'],
+      ['Quel âge as-tu ?', 'How old are you?', 'small-talk', '[kel AZH ah TOO]\nFrench uses "avoir" (to have) for age.'],
+      ['J’ai vingt-cinq ans', 'I am 25 years old', 'small-talk', '[zhay vehnt-sank AHN]\nLiterally "I have 25 years." Swap the number for your age.'],
+      ['Parlez-vous anglais ?', 'Do you speak English?', 'small-talk', '[par-lay vooz ahn-GLEH]\nAlways ask politely after saying "Bonjour" first!'],
+      ['Je ne parle pas bien français', 'I don’t speak French well', 'small-talk', '[zhuh nuh parl pah byehn frahn-SEH]\nUseful disclaimer when practicing with locals.'],
+      ['J’apprends le français', 'I am learning French', 'small-talk', '[zhah-PRAHN luh frahn-SEH]\nLocals almost always appreciate hearing this!'],
+      ['Pouvez-vous répéter ?', 'Can you repeat that?', 'small-talk', '[poo-vay voo ray-pay-TAY]\nLifesaver phrase during real conversations.'],
+      ['Plus lentement, s’il vous plaît', 'More slowly, please', 'small-talk', '[ploo lahnt-MAHN seel voo PLEH]\nParlez plus lentement, s’il vous plaît.'],
+      ['Je ne comprends pas', 'I don’t understand', 'small-talk', '[zhuh nuh kohm-PRAHN pah]\nPronounced smoothly without the final "s".'],
+      ['Que veut dire... ?', 'What does ... mean?', 'small-talk', '[kuh vuh DEER]\nQue veut dire ce mot ? — What does this word mean?'],
+
+      // 4. Essential Questions
+      ['Qui ?', 'Who?', 'questions', '[KEE]\nQui est-ce ? — Who is it?'],
+      ['Quoi ? / Que ?', 'What?', 'questions', '[KWAH / KUH]\nQu’est-ce que c’est ? — What is this/that?'],
+      ['Où ?', 'Where?', 'questions', '[OO]\nOù est la gare ? — Where is the train station?'],
+      ['Quand ?', 'When?', 'questions', '[KAHN]\nQuand part le train ? — When does the train leave?'],
+      ['Pourquoi ?', 'Why?', 'questions', '[poor-KWAH]\nAnswered with "Parce que..." (Because...).'],
+      ['Parce que', 'Because', 'questions', '[pars-KUH]\nParce que j’aime la France.'],
+      ['Comment ?', 'How?', 'questions', '[koh-MAHN]\nComment dit-on... en français ? — How do you say... in French?'],
+      ['Combien ?', 'How much? / How many?', 'questions', '[kohm-BYEHN]\nCombien de personnes ? — How many people?'],
+      ['Combien ça coûte ?', 'How much does it cost?', 'questions', '[kohm-BYEHN sah KOOT]\nEssential when shopping at markets or boutiques.'],
+      ['Où sont les toilettes ?', 'Where is the restroom?', 'questions', '[oo sohn lay twah-LET]\nNote that "toilettes" is always plural in French.'],
+      ['Quelle heure est-il ?', 'What time is it?', 'questions', '[kel UHR eh-TEEL]\nIl est midi. — It is noon.'],
+      ['Qu’est-ce que c’est ?', 'What is this / that?', 'questions', '[kes-kuh SEH]\nGreat phrase when pointing at menu items or objects.'],
+
+      // 5. Numbers & Quantities
+      ['Un / Une', 'One (m/f)', 'numbers', '[UHN / OON]\nUn café (m), une table (f).'],
+      ['Deux', 'Two', 'numbers', '[DUH]\nDeux billets, s’il vous plaît.'],
+      ['Trois', 'Three', 'numbers', '[TRWAH]\nTrois croissants.'],
+      ['Quatre', 'Four', 'numbers', '[KATR]\nQuatre personnes.'],
+      ['Cinq', 'Five', 'numbers', '[SANK]\nCinq minutes.'],
+      ['Six', 'Six', 'numbers', '[SEES]\nPronounced [sees] at the end of a phrase.'],
+      ['Sept', 'Seven', 'numbers', '[SET]\nThe "p" is silent!'],
+      ['Huit', 'Eight', 'numbers', '[WEET]\nThe "h" is silent.'],
+      ['Neuf', 'Nine', 'numbers', '[NUHF]\nNeuf euros.'],
+      ['Dix', 'Ten', 'numbers', '[DEES]\nDix jours — Ten days.'],
+      ['Onze', 'Eleven', 'numbers', '[OHNZ]\nOnze heures — Eleven o’clock.'],
+      ['Douze', 'Twelve', 'numbers', '[DOOZ]\nUne douzaine — A dozen.'],
+      ['Vingt', 'Twenty', 'numbers', '[VEHN]\nThe "g" and "t" are silent.'],
+      ['Trente', 'Thirty', 'numbers', '[TRAHNT]\nTrente minutes — Half an hour.'],
+      ['Quarante', 'Forty', 'numbers', '[kah-RAHNT]\nQuarante euros.'],
+      ['Cinquante', 'Fifty', 'numbers', '[sank-AHNT]\nCinquante pour cent — 50%.'],
+      ['Cent', 'One hundred', 'numbers', '[SAHN]\nCent pour cent — 100%.'],
+      ['Mille', 'One thousand', 'numbers', '[MEEL]\nMille mercis ! — A thousand thanks!'],
+      ['Beaucoup', 'A lot / Many / Much', 'numbers', '[boh-KOO]\nBeaucoup de monde — A lot of people.'],
+      ['Un peu', 'A little / A bit', 'numbers', '[uhn PUH]\nJe parle un peu français.'],
+      ['Rien', 'Nothing', 'numbers', '[RYEHN]\nCe n’est rien — It’s nothing.'],
+      ['Tout', 'Everything / All', 'numbers', '[TOO]\nC’est tout, merci — That’s all, thank you.'],
+
+      // 6. Time & Days of the Week
+      ['Aujourd’hui', 'Today', 'time', '[oh-zhoor-DWEE]\nAujourd’hui, il fait beau. — Today the weather is nice.'],
+      ['Demain', 'Tomorrow', 'time', '[duh-MEHN]\nÀ demain ! — See you tomorrow!'],
+      ['Hier', 'Yesterday', 'time', '[YEHR]\nHier soir — Last night.'],
+      ['Maintenant', 'Now', 'time', '[mehnt-NAHN]\nTout de suite — Right away / immediately.'],
+      ['Plus tard', 'Later', 'time', '[ploo TAR]\nÀ plus tard ! — See you later!'],
+      ['Bientôt', 'Soon', 'time', '[byehn-TOH]\nÀ bientôt ! — See you soon!'],
+      ['Toujours', 'Always / Still', 'time', '[too-ZHOOR]\nComme toujours — As always.'],
+      ['Jamais', 'Never', 'time', '[zhah-MEH]\nJe ne bois jamais de café le soir.'],
+      ['Le matin', 'The morning', 'time', '[luh mah-TEHN]\nLe matin, je prends un café.'],
+      ['L’après-midi', 'The afternoon', 'time', '[lah-preh-mee-DEE]\nCet après-midi — This afternoon.'],
+      ['Le soir', 'The evening', 'time', '[luh SWAHR]\nCe soir — Tonight / this evening.'],
+      ['Lundi / Mardi', 'Monday / Tuesday', 'time', '[luhn-DEE / mar-DEE]\nDays of the week are not capitalized in French.'],
+      ['Mercredi / Jeudi', 'Wednesday / Thursday', 'time', '[mehr-kruh-DEE / zhuh-DEE]\nLe jeudi — On Thursdays.'],
+      ['Vendredi / Samedi / Dimanche', 'Friday / Saturday / Sunday', 'time', '[vahn-druh-DEE / sam-DEE / dee-MAHNSH]\nBon week-end ! — Have a good weekend!'],
+
+      // 7. Food, Café & Dining
+      ['L’eau (plate / gazeuse)', 'Water (still / sparkling)', 'dining', '[LOH plaht / gah-ZUHZ]\nUne carafe d’eau — Free tap water pitcher in French restaurants!'],
+      ['Le café', 'Coffee / Café', 'dining', '[luh kah-FAY]\nUn café = an espresso. Un café crème = coffee with steamed milk.'],
+      ['Le thé', 'Tea', 'dining', '[luh TAY]\nUn thé vert — A green tea.'],
+      ['Le pain', 'Bread', 'dining', '[luh PEHN]\nUne baguette, s’il vous plaît.'],
+      ['Le croissant', 'Croissant', 'dining', '[luh krwah-SAHN]\nUn pain au chocolat — Chocolate-filled pastry.'],
+      ['Le fromage', 'Cheese', 'dining', '[luh froh-MAZH]\nFrance has over 1,000 varieties of cheese.'],
+      ['Le poulet', 'Chicken', 'dining', '[luh poo-LEH]\nPoulet rôti — Roast chicken.'],
+      ['Le poisson', 'Fish', 'dining', '[luh pwah-SOHN]\nCareful: "poison" (one s) means poison!'],
+      ['La viande', 'Meat', 'dining', '[lah VYAHND]\nJe ne mange pas de viande — I don’t eat meat.'],
+      ['Les légumes / Les fruits', 'Vegetables / Fruits', 'dining', '[lay lay-GOOM / lay FRWEE]\nDes légumes frais — Fresh vegetables.'],
+      ['L’addition, s’il vous plaît', 'The check / bill, please', 'dining', '[lah-dee-SYOHN seel voo PLEH]\nWaiters won’t bring the bill until you ask for it.'],
+      ['Une table pour deux', 'A table for two', 'dining', '[oon TAHBL poor DUH]\nAvez-vous une table pour deux ?'],
+      ['Je voudrais...', 'I would like...', 'dining', '[zhuh voo-DREH]\nThe most polite way to order food or ask for anything.'],
+      ['C’est délicieux !', 'It’s delicious!', 'dining', '[seh day-lee-SYUH]\nC’était très bon ! — It was very good!'],
+      ['J’ai faim / J’ai soif', 'I am hungry / I am thirsty', 'dining', '[zhay FEHN / zhay SWAHF]\nUses "avoir" (to have): literally "I have hunger/thirst."'],
+      ['Santé !', 'Cheers!', 'dining', '[sahn-TAY]\nMake eye contact when clinking glasses in France!'],
+
+      // 8. Travel & Directions
+      ['À gauche / À droite', 'To the left / To the right', 'travel', '[ah GOHSH / ah DRWAHT]\nTournez à gauche — Turn left.'],
+      ['Tout droit', 'Straight ahead', 'travel', '[too DRWAH]\nAllez tout droit — Go straight ahead.'],
+      ['Ici / Là-bas', 'Here / Over there', 'travel', '[ee-SEE / lah-BAH]\nC’est juste là-bas — It’s right over there.'],
+      ['Près de / Loin de', 'Near / Far from', 'travel', '[preh duh / lwehn duh]\nC’est près d’ici — It’s close to here.'],
+      ['La gare', 'The train station', 'travel', '[lah GAR]\nLa gare SNCF — High-speed & regional train station.'],
+      ['L’aéroport', 'The airport', 'travel', '[lah-ay-roh-POR]\nJe vais à l’aéroport.'],
+      ['L’hôtel / La chambre', 'The hotel / The room', 'travel', '[loh-TEL / lah SHAHMBR]\nJ’ai une réservation — I have a reservation.'],
+      ['Le billet', 'The ticket', 'travel', '[luh bee-YEH]\nUn billet aller-retour — A round-trip ticket.'],
+      ['Je suis perdu(e)', 'I am lost', 'travel', '[zhuh swee pehr-DOO]\nExcusez-moi, je suis perdu(e).'],
+      ['Pouvez-vous m’aider ?', 'Can you help me?', 'travel', '[poo-vay voo may-DAY]\nPolite way to ask a stranger or staff member for assistance.'],
+
+      // 9. High-Frequency Verbs & Building Blocks
+      ['Être', 'To be', 'verbs', '[ETR]\nJe suis (I am), tu es (you are), il/elle est (he/she is).'],
+      ['Avoir', 'To have', 'verbs', '[ah-VWAHR]\nJ’ai (I have), tu as (you have), il/elle a (he/she has).'],
+      ['Aller', 'To go', 'verbs', '[ah-LAY]\nJe vais (I go / I’m going), on y va ! (let’s go!).'],
+      ['Faire', 'To do / To make', 'verbs', '[FEHR]\nQu’est-ce que tu fais ? — What are you doing?'],
+      ['Pouvoir', 'To be able to / Can', 'verbs', '[poo-VWAHR]\nJe peux (I can), pouvez-vous... ? (can you...?).'],
+      ['Vouloir', 'To want', 'verbs', '[voo-LWAHR]\nJe veux (I want), je voudrais (I would like - politer).'],
+      ['Savoir', 'To know (a fact / how to)', 'verbs', '[sah-VWAHR]\nJe sais (I know), je ne sais pas (I don’t know).'],
+      ['Dire', 'To say / To tell', 'verbs', '[DEER]\nC’est-à-dire — That is to say / in other words.'],
+      ['Voir', 'To see', 'verbs', '[VWAHR]\nJe vois — I see. On verra — We’ll see.'],
+      ['Venir', 'To come', 'verbs', '[vuh-NEER]\nJe viens de... — I come from / I just (did something).'],
+      ['Prendre', 'To take / To have (food/drink)', 'verbs', '[PRAHNDR]\nJe prends le métro — I take the subway.'],
+      ['Manger / Boire', 'To eat / To drink', 'verbs', '[mahn-ZHAY / BWAHR]\nOn va manger ? — Shall we go eat?'],
+      ['Parler', 'To speak / To talk', 'verbs', '[par-LAY]\nJe parle, tu parles, il/elle parle.'],
+      ['Aimer', 'To like / To love', 'verbs', '[eh-MAY]\nJ’aime bien (I like), j’adore (I love).'],
+      ['J’ai besoin de...', 'I need...', 'verbs', '[zhay buh-ZWEHN duh]\nJ’ai besoin d’aide — I need help.'],
+      ['Il y a...', 'There is... / There are...', 'verbs', '[eel yah]\nIl y a un problème — There is a problem.'],
+      ['C’est...', 'It is... / This is...', 'verbs', '[SEH]\nC’est super ! — It’s great! Ce n’est pas... — It is not...'],
+
+      // 10. Everyday Adjectives
+      ['Bon / Bonne', 'Good / Tasty', 'adjectives', '[BOHN / BUN]\nC’est très bon ! — It’s very good!'],
+      ['Mauvais / Mauvaise', 'Bad', 'adjectives', '[moh-VEH / moh-VEZ]\nIl fait mauvais — The weather is bad.'],
+      ['Grand / Grande', 'Big / Tall', 'adjectives', '[GRAHN / GRAHND]\nUne grande ville — A big city.'],
+      ['Petit / Petite', 'Small / Little', 'adjectives', '[puh-TEE / puh-TEET]\nUn petit peu — A little bit.'],
+      ['Nouveau / Nouvelle', 'New', 'adjectives', '[noo-VOH / noo-VEL]\nQuoi de neuf ? — What’s new?'],
+      ['Vieux / Vieille', 'Old', 'adjectives', '[VYUH / VYAY]\nLe vieux quartier — The old neighborhood.'],
+      ['Beau / Belle', 'Beautiful / Handsome', 'adjectives', '[BOH / BEL]\nC’est magnifique ! — It’s gorgeous!'],
+      ['Chaud / Froid', 'Hot / Cold', 'adjectives', '[SHOH / FRWAH]\nIl fait chaud (It’s hot weather), j’ai froid (I am cold).'],
+      ['Facile / Difficile', 'Easy / Difficult', 'adjectives', '[fah-SEEL / dee-fee-SEEL]\nC’est facile ! — It’s easy!'],
+      ['Cher / Chère', 'Expensive / Dear', 'adjectives', '[SHEHR]\nC’est trop cher — It’s too expensive.'],
+      ['Gratuit / Gratuite', 'Free (no cost)', 'adjectives', '[grah-TWEE / grah-TWEET]\nL’entrée est gratuite — Admission is free.'],
+      ['Fatigué(e) / Content(e)', 'Tired / Happy', 'adjectives', '[fah-tee-GAY / kohn-TAHN]\nJe suis fatigué(e) — I am tired.'],
+
+      // 11. Emergencies & Natural French Expressions
+      ['Au secours !', 'Help! (Emergency)', 'emergencies', '[oh suh-KOOR]\nShout this in an urgent emergency.'],
+      ['Appelez une ambulance / la police', 'Call an ambulance / the police', 'emergencies', '[ah-puh-LAY oon ahm-boo-LAHNS]\nEuropean emergency number: 112.'],
+      ['J’ai besoin d’un médecin', 'I need a doctor', 'emergencies', '[zhay buh-ZWEHN duhn mayd-SEHN]\nLa pharmacie — The pharmacy (marked with a green neon cross).'],
+      ['C’est urgent', 'It’s urgent', 'emergencies', '[seh toor-ZHAHN]\nImportant when speaking to receptionists or medical staff.'],
+      ['Génial ! / Super !', 'Awesome! / Great!', 'slang', '[zhay-NYAL / soo-PEHR]\nUsed constantly in everyday French conversation.'],
+      ['C’est pas grave', 'It’s no big deal / Don’t worry about it', 'slang', '[seh pah GRAHV]\nDrop the "ne" in spoken French — very natural!'],
+      ['Tant pis', 'Oh well / Too bad', 'slang', '[tahn PEE]\nOpposite: "Tant mieux !" (So much the better / Good for you!).'],
+      ['Aucune idée', 'No idea', 'slang', '[oh-KOON ee-DAY]\nJe n’en ai aucune idée — I have no idea.'],
+      ['Carrément', 'Totally / Definitely', 'slang', '[kah-ray-MAHN]\nVery popular casual agreement word.'],
+      ['Bof', 'Meh / Not really', 'slang', '[BOF]\nIconic French expression of indifference, often paired with a shrug.'],
+      ['Le truc / Le machin', 'The thing / Whatchamacallit', 'slang', '[luh TROOK / luh mah-SHEHN]\nSuper useful when you forget a specific noun!']
+    ];
+
+    function buildSeedState() {
+      const now = Date.now();
+      const frenchDeckId = 'deck-french-starter';
+      const spanishDeckId = 'deck-spanish-essentials';
+
+      const frenchCards = STARTER_FRENCH_CARDS.map((item, idx) => ({
+        id: `fr-${idx + 1}`,
+        deckId: frenchDeckId,
+        front: item[0],
+        back: item[1],
+        tag: item[2] || '',
+        notes: item[3] || '',
+        status: 'new',
+        step: 0,
+        interval: 0,
+        ease: 2.5,
+        due: now,
+        reps: 0
+      }));
+
+      const spanishCards = [
+        {
+          id: 'es-1',
+          deckId: spanishDeckId,
+          front: 'Buenos días',
+          back: 'Good morning',
+          tag: 'greetings',
+          notes: '[BWEH-nohs DEE-ahs]\nStandard morning greeting.',
+          status: 'new',
+          step: 0,
+          interval: 0,
+          ease: 2.5,
+          due: now,
+          reps: 0
+        },
+        {
+          id: 'es-2',
+          deckId: spanishDeckId,
+          front: 'Muchas gracias',
+          back: 'Thank you very much',
+          tag: 'polite',
+          notes: '[MOO-chahs GRAH-syahs]\nDe nada = You’re welcome.',
+          status: 'new',
+          step: 0,
+          interval: 0,
+          ease: 2.5,
+          due: now,
+          reps: 0
+        },
+        {
+          id: 'es-3',
+          deckId: spanishDeckId,
+          front: '¿Dónde está...?',
+          back: 'Where is...?',
+          tag: 'travel',
+          notes: '[DOHN-deh ehs-TAH]\n¿Dónde está la estación? — Where is the station?',
+          status: 'new',
+          step: 0,
+          interval: 0,
+          ease: 2.5,
+          due: now,
+          reps: 0
+        }
+      ];
+
+      return {
+        decks: [
+          {
+            id: frenchDeckId,
+            name: 'French Starter Essentials 🇫🇷',
+            lang: 'fr-FR',
+            createdAt: now
+          },
+          {
+            id: spanishDeckId,
+            name: 'Spanish Quick Starter 🇪🇸',
+            lang: 'es-ES',
+            createdAt: now - 1000
+          }
+        ],
+        cards: [...frenchCards, ...spanishCards],
+        stats: {
+          history: {}
+        }
+      };
+    }
+
+    const app = {
+      state: null,
+      activeDeckId: null,
+      currentCard: null,
+      isFlipped: false,
+      audioUnlocked: false,
+      toastTimer: null,
+
+      init() {
+        this.setupPWAMeta();
+        this.checkiOSInstallPrompt();
+        this.initTheme();
+        this.loadState();
+
+        if (this.state.decks.length > 0) {
+          this.activeDeckId = this.state.decks[0].id;
+        }
+
+        this.renderStats();
+        this.renderDecks();
+        this.bindSwipeGestures();
+        this.bindKeyboardShortcuts();
+      },
+
+      // ==================== iOS PWA ICON & MANIFEST SETUP ====================
+      setupPWAMeta() {
+        try {
+          // Dynamically draw a clean 512x512 PNG icon for iOS Home Screen
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+
+          const grad = ctx.createLinearGradient(0, 0, 512, 512);
+          grad.addColorStop(0, '#6366f1');
+          grad.addColorStop(1, '#4338ca');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 512);
+
+          // Decorative layered card shapes
+          ctx.fillStyle = 'rgba(255,255,255,0.18)';
+          ctx.beginPath();
+          ctx.roundRect(110, 120, 292, 230, 32);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(96, 145, 320, 240, 36);
+          ctx.fill();
+
+          ctx.fillStyle = '#4f46e5';
+          ctx.font = '800 108px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('LC', 256, 270);
+
+          const iconDataUrl = canvas.toDataURL('image/png');
+          document.getElementById('apple-touch-icon').setAttribute('href', iconDataUrl);
+
+          const manifest = {
+            name: 'LinguaCards Flashcards',
+            short_name: 'LinguaCards',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#0f172a',
+            theme_color: '#4f46e5',
+            icons: [
+              {
+                src: iconDataUrl,
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'any maskable'
+              }
+            ]
+          };
+
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(blob));
+        } catch (e) {
+          console.warn('PWA icon generation skipped:', e);
+        }
+      },
+
+      checkiOSInstallPrompt() {
+        const ua = window.navigator.userAgent;
+        const isiOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+        const dismissed = localStorage.getItem(INSTALL_DISMISSED_KEY) === '1';
+
+        const modeBadge = document.getElementById('backup-mode-badge');
+        if (modeBadge) {
+          modeBadge.textContent = isStandalone ? 'Installed App Mode ✓' : (isiOS ? 'iPhone Safari Tab' : 'Browser Mode');
+        }
+
+        if (isiOS && !isStandalone && !dismissed) {
+          document.getElementById('ios-install-banner').classList.remove('hidden');
+        }
+      },
+
+      dismissInstallBanner() {
+        document.getElementById('ios-install-banner').classList.add('hidden');
+        localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+      },
+
+      // ==================== STORAGE & THEME ====================
+      loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            this.state = JSON.parse(raw);
+            if (!Array.isArray(this.state.decks)) this.state.decks = [];
+            if (!Array.isArray(this.state.cards)) this.state.cards = [];
+            if (!this.state.stats) this.state.stats = { history: {} };
+          } else {
+            this.state = buildSeedState();
+            this.saveState();
+          }
+        } catch (err) {
+          this.state = buildSeedState();
+          this.saveState();
+        }
+      },
+
+      saveState() {
+        try {
+          const serialized = JSON.stringify(this.state);
+          localStorage.setItem(STORAGE_KEY, serialized);
+          const pill = document.getElementById('storage-status-pill');
+          if (pill) {
+            pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Saved locally`;
+          }
+          this.renderStats();
+        } catch (err) {
+          this.showToast('Storage warning: Could not save locally.');
+        }
+      },
+
+      initTheme() {
+        const saved = localStorage.getItem(THEME_KEY);
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      },
+
+      toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      },
+
+      getTodayKey(offsetDays = 0) {
+        const d = new Date(Date.now() + offsetDays * DAY_MS);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      },
+
+      recordReviewStats(passed) {
+        const key = this.getTodayKey();
+        if (!this.state.stats.history[key]) {
+          this.state.stats.history[key] = { reviewed: 0, passed: 0 };
+        }
+        this.state.stats.history[key].reviewed += 1;
+        if (passed) this.state.stats.history[key].passed += 1;
+      },
+
+      renderStats() {
+        const history = this.state.stats.history || {};
+        const todayKey = this.getTodayKey();
+        const todayData = history[todayKey] || { reviewed: 0, passed: 0 };
+
+        document.getElementById('stat-today').textContent = todayData.reviewed;
+
+        if (todayData.reviewed > 0) {
+          document.getElementById('stat-retention').textContent = `${Math.round((todayData.passed / todayData.reviewed) * 100)}%`;
+        } else {
+          let totalRev = 0, totalPass = 0;
+          Object.values(history).forEach(d => {
+            totalRev += d.reviewed || 0;
+            totalPass += d.passed || 0;
+          });
+          document.getElementById('stat-retention').textContent = totalRev > 0
+            ? `${Math.round((totalPass / totalRev) * 100)}%`
+            : '—';
+        }
+
+        let streak = 0;
+        let offset = (!history[todayKey] || history[todayKey].reviewed === 0) ? -1 : 0;
+        while (true) {
+          const k = this.getTodayKey(offset);
+          if (history[k] && history[k].reviewed > 0) {
+            streak++;
+            offset--;
+          } else {
+            break;
+          }
+        }
+        document.getElementById('stat-streak').textContent = `${streak}d`;
+      },
+
+      // ==================== TAB NAVIGATION ====================
+      switchTab(tabName) {
+        this.unlockiOSAudio();
+        ['decks', 'study', 'cards', 'backup'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.add('hidden');
+          const btn = document.getElementById(`nav-btn-${t}`);
+          btn.classList.remove('text-indigo-600', 'dark:text-indigo-400');
+          btn.classList.add('text-slate-500', 'dark:text-slate-400');
+        });
+
+        document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+        const activeBtn = document.getElementById(`nav-btn-${tabName}`);
+        activeBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+        activeBtn.classList.add('text-indigo-600', 'dark:text-indigo-400');
+
+        if (!this.activeDeckId && this.state.decks.length > 0) {
+          this.activeDeckId = this.state.decks[0].id;
+        }
+
+        if (tabName === 'decks') {
+          this.renderDecks();
+        } else if (tabName === 'study') {
+          this.populateDeckSelects();
+          if (this.activeDeckId) this.startStudy(this.activeDeckId, false);
+        } else if (tabName === 'cards') {
+          this.populateDeckSelects();
+          this.renderManageCards();
+        } else if (tabName === 'backup') {
+          this.renderBackupDiagnostics();
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      populateDeckSelects() {
+        const optionsHTML = this.state.decks.map(d =>
+          `<option value="${d.id}" ${d.id === this.activeDeckId ? 'selected' : ''}>${this.escapeHTML(d.name)}</option>`
+        ).join('');
+
+        document.getElementById('study-deck-switcher').innerHTML = optionsHTML;
+        document.getElementById('manage-deck-select').innerHTML = optionsHTML;
+      },
+
+      // ==================== SM-2 SPACED REPETITION ENGINE ====================
+      getDeckCounts(deckId) {
+        const now = Date.now();
+        const cards = this.state.cards.filter(c => c.deckId === deckId);
+        let newCount = 0, learnCount = 0, dueCount = 0;
+
+        cards.forEach(c => {
+          if (c.status === 'new') newCount++;
+          else if (c.status === 'learning' && c.due <= now) learnCount++;
+          else if (c.status === 'review' && c.due <= now) dueCount++;
+        });
+
+        return { total: cards.length, newCount, learnCount, dueCount };
+      },
+
+      simulateRating(card, rating) {
+        const clone = { ...card };
+        const minEase = 1.3;
+
+        if (clone.status === 'new' || clone.status === 'learning') {
+          if (rating === 1) {
+            clone.status = 'learning';
+            clone.step = 0;
+            clone.delayMs = 1 * MIN_MS;
+            clone.label = '<1m';
+          } else if (rating === 2) {
+            clone.status = 'learning';
+            clone.delayMs = (clone.step === 0 ? 6 : 10) * MIN_MS;
+            clone.label = clone.step === 0 ? '6m' : '10m';
+          } else if (rating === 3) {
+            if (clone.step === 0) {
+              clone.status = 'learning';
+              clone.step = 1;
+              clone.delayMs = 10 * MIN_MS;
+              clone.label = '10m';
+            } else {
+              clone.status = 'review';
+              clone.step = 0;
+              clone.interval = 1;
+              clone.reps = (clone.reps || 0) + 1;
+              clone.delayMs = 1 * DAY_MS;
+              clone.label = '1d';
+            }
+          } else if (rating === 4) {
+            clone.status = 'review';
+            clone.step = 0;
+            clone.interval = 4;
+            clone.ease = Math.max(minEase, (clone.ease || 2.5) + 0.15);
+            clone.reps = (clone.reps || 0) + 1;
+            clone.delayMs = 4 * DAY_MS;
+            clone.label = '4d';
+          }
+        } else {
+          const curInterval = Math.max(1, clone.interval || 1);
+          const curEase = clone.ease || 2.5;
+
+          if (rating === 1) {
+            clone.status = 'learning';
+            clone.step = 1;
+            clone.interval = 1;
+            clone.ease = Math.max(minEase, curEase - 0.2);
+            clone.delayMs = 10 * MIN_MS;
+            clone.label = '10m';
+          } else if (rating === 2) {
+            const nextDays = Math.max(curInterval + 1, Math.round(curInterval * 1.2));
+            clone.interval = nextDays;
+            clone.ease = Math.max(minEase, curEase - 0.15);
+            clone.reps = (clone.reps || 0) + 1;
+            clone.delayMs = nextDays * DAY_MS;
+            clone.label = this.formatDays(nextDays);
+          } else if (rating === 3) {
+            const nextDays = Math.max(curInterval + 1, Math.round(curInterval * curEase));
+            clone.interval = nextDays;
+            clone.reps = (clone.reps || 0) + 1;
+            clone.delayMs = nextDays * DAY_MS;
+            clone.label = this.formatDays(nextDays);
+          } else if (rating === 4) {
+            const nextDays = Math.max(curInterval + 2, Math.round(curInterval * curEase * 1.3));
+            clone.interval = nextDays;
+            clone.ease = curEase + 0.15;
+            clone.reps = (clone.reps || 0) + 1;
+            clone.delayMs = nextDays * DAY_MS;
+            clone.label = this.formatDays(nextDays);
+          }
+        }
+
+        clone.due = Date.now() + clone.delayMs;
+        return clone;
+      },
+
+      formatDays(days) {
+        if (days < 30) return `${days}d`;
+        if (days < 365) return `${(days / 30).toFixed(1).replace(/\.0$/, '')}mo`;
+        return `${(days / 365).toFixed(1).replace(/\.0$/, '')}y`;
+      },
+
+      // ==================== STUDY SESSION & GESTURES ====================
+      startStudy(deckId, shouldSwitchTab = true) {
+        this.activeDeckId = deckId;
+        if (shouldSwitchTab) {
+          this.switchTab('study');
+          return;
+        }
+        this.populateDeckSelects();
+        this.loadNextCardInQueue();
+      },
+
+      buildStudyQueue() {
+        const now = Date.now();
+        const deckCards = this.state.cards.filter(c => c.deckId === this.activeDeckId);
+
+        const learningDue = deckCards.filter(c => c.status === 'learning' && c.due <= now).sort((a, b) => a.due - b.due);
+        const reviewDue = deckCards.filter(c => c.status === 'review' && c.due <= now).sort((a, b) => a.due - b.due);
+        const newCards = deckCards.filter(c => c.status === 'new');
+
+        const upcomingLearning = (learningDue.length === 0 && reviewDue.length === 0 && newCards.length === 0)
+          ? deckCards.filter(c => c.status === 'learning' && c.due <= now + 15 * MIN_MS).sort((a, b) => a.due - b.due)
+          : [];
+
+        return [...learningDue, ...reviewDue, ...newCards, ...upcomingLearning];
+      },
+
+      loadNextCardInQueue() {
+        const counts = this.getDeckCounts(this.activeDeckId);
+        document.getElementById('study-count-new').textContent = counts.newCount;
+        document.getElementById('study-count-learn').textContent = counts.learnCount;
+        document.getElementById('study-count-due').textContent = counts.dueCount;
+
+        const queue = this.buildStudyQueue();
+        if (queue.length === 0) {
+          this.currentCard = null;
+          document.getElementById('study-card-area').classList.add('hidden');
+          document.getElementById('study-complete-area').classList.remove('hidden');
+          return;
+        }
+
+        document.getElementById('study-card-area').classList.remove('hidden');
+        document.getElementById('study-complete-area').classList.add('hidden');
+
+        this.currentCard = queue[0];
+        this.isFlipped = false;
+
+        const inner = document.getElementById('flashcard-inner');
+        inner.style.transition = 'none';
+        inner.classList.remove('rotate-y-180');
+        void inner.offsetWidth;
+        inner.style.transition = '';
+
+        const badgeEl = document.getElementById('card-badge-front');
+        if (this.currentCard.status === 'new') {
+          badgeEl.textContent = 'New';
+          badgeEl.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-400';
+        } else if (this.currentCard.status === 'learning') {
+          badgeEl.textContent = 'Learning';
+          badgeEl.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-amber-50 text-amber-600 dark:bg-amber-950/70 dark:text-amber-400';
+        } else {
+          badgeEl.textContent = 'Review';
+          badgeEl.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400';
+        }
+
+        const tagEl = document.getElementById('card-tag-front');
+        if (this.currentCard.tag) {
+          tagEl.textContent = `#${this.currentCard.tag}`;
+          tagEl.classList.remove('hidden');
+        } else {
+          tagEl.classList.add('hidden');
+        }
+
+        document.getElementById('card-front-text').textContent = this.currentCard.front;
+        document.getElementById('card-back-prompt-ref').textContent = this.currentCard.front;
+        document.getElementById('card-back-text').textContent = this.currentCard.back;
+
+        const notesBox = document.getElementById('card-notes-box');
+        const notesText = document.getElementById('card-notes-text');
+        if (this.currentCard.notes && this.currentCard.notes.trim()) {
+          notesText.textContent = this.currentCard.notes.trim();
+          notesBox.classList.remove('hidden');
+        } else {
+          notesBox.classList.add('hidden');
+        }
+
+        [1, 2, 3, 4].forEach(r => {
+          document.getElementById(`interval-${r}`).textContent = this.simulateRating(this.currentCard, r).label;
+        });
+
+        document.getElementById('controls-show-answer').classList.remove('hidden');
+        document.getElementById('controls-ratings').classList.add('hidden');
+      },
+
+      flipCard() {
+        if (!this.currentCard) return;
+        this.unlockiOSAudio();
+        this.isFlipped = !this.isFlipped;
+        const inner = document.getElementById('flashcard-inner');
+
+        if (this.isFlipped) {
+          inner.classList.add('rotate-y-180');
+          document.getElementById('controls-show-answer').classList.add('hidden');
+          document.getElementById('controls-ratings').classList.remove('hidden');
+        } else {
+          inner.classList.remove('rotate-y-180');
+          document.getElementById('controls-show-answer').classList.remove('hidden');
+          document.getElementById('controls-ratings').classList.add('hidden');
+        }
+      },
+
+      rateCard(rating) {
+        if (!this.currentCard || !this.isFlipped) return;
+
+        const updated = this.simulateRating(this.currentCard, rating);
+        delete updated.delayMs;
+        delete updated.label;
+
+        const idx = this.state.cards.findIndex(c => c.id === this.currentCard.id);
+        if (idx !== -1) this.state.cards[idx] = updated;
+
+        this.recordReviewStats(rating >= 2);
+        this.saveState();
+        this.loadNextCardInQueue();
+      },
+
+      bindSwipeGestures() {
+        const cardEl = document.getElementById('flashcard-inner');
+        const badge = document.getElementById('swipe-badge');
+        let startX = 0, startY = 0, moved = false;
+
+        cardEl.addEventListener('touchstart', (e) => {
+          if (e.target.closest('.tts-btn')) return;
+          const t = e.touches[0];
+          startX = t.clientX;
+          startY = t.clientY;
+          moved = false;
+        }, { passive: true });
+
+        cardEl.addEventListener('touchmove', (e) => {
+          if (!this.isFlipped || !this.currentCard) return;
+          const t = e.touches[0];
+          const dx = t.clientX - startX;
+          const dy = t.clientY - startY;
+          if (Math.abs(dx) < 25 && Math.abs(dy) < 25) return;
+          moved = true;
+
+          if (Math.abs(dx) > Math.abs(dy)) {
+            badge.textContent = dx < 0 ? '← Again' : 'Good →';
+            badge.className = `opacity-100 pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full font-extrabold text-sm shadow-lg text-white ${dx < 0 ? 'bg-rose-600' : 'bg-emerald-600'}`;
+          } else {
+            badge.textContent = dy > 0 ? '↓ Hard' : '↑ Easy';
+            badge.className = `opacity-100 pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full font-extrabold text-sm shadow-lg text-white ${dy > 0 ? 'bg-amber-600' : 'bg-sky-600'}`;
+          }
+        }, { passive: true });
+
+        cardEl.addEventListener('touchend', (e) => {
+          badge.classList.add('opacity-0');
+          if (e.target.closest('.tts-btn')) return;
+
+          const t = e.changedTouches[0];
+          const dx = t.clientX - startX;
+          const dy = t.clientY - startY;
+          const absX = Math.abs(dx);
+          const absY = Math.abs(dy);
+
+          // Tap to flip if movement is minimal
+          if (absX < 14 && absY < 14) {
+            e.preventDefault();
+            this.flipCard();
+            return;
+          }
+
+          // Swipe gestures when flipped
+          if (this.isFlipped && (absX > 65 || absY > 65)) {
+            if (absX > absY) {
+              this.rateCard(dx < 0 ? 1 : 3); // Left = Again, Right = Good
+            } else {
+              this.rateCard(dy > 0 ? 2 : 4); // Down = Hard, Up = Easy
+            }
+          }
+        });
+
+        // Desktop / mouse click fallback
+        cardEl.addEventListener('click', (e) => {
+          if (e.target.closest('.tts-btn') || moved) return;
+          this.flipCard();
+        });
+      },
+
+      // ==================== iOS WEB SPEECH PRONUNCIATION ====================
+      unlockiOSAudio() {
+        if (this.audioUnlocked || !('speechSynthesis' in window)) return;
+        try {
+          const silent = new SpeechSynthesisUtterance('');
+          silent.volume = 0;
+          window.speechSynthesis.speak(silent);
+          this.audioUnlocked = true;
+        } catch (e) {}
+      },
+
+      speakText(text, lang) {
+        if (!('speechSynthesis' in window)) {
+          this.showToast('Speech not supported in this browser.');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = lang || 'fr-FR';
+        utterance.rate = 0.92;
+
+        // Pick best matching native iOS voice if available
+        const voices = window.speechSynthesis.getVoices();
+        const exact = voices.find(v => v.lang === utterance.lang);
+        const prefix = voices.find(v => v.lang.startsWith(utterance.lang.slice(0, 2)));
+        if (exact) utterance.voice = exact;
+        else if (prefix) utterance.voice = prefix;
+
+        window.speechSynthesis.speak(utterance);
+      },
+
+      speakFront(event) {
+        if (event) event.stopPropagation();
+        if (!this.currentCard) return;
+        const deck = this.state.decks.find(d => d.id === this.activeDeckId);
+        this.speakText(this.currentCard.front, deck ? deck.lang : 'fr-FR');
+      },
+
+      speakBack(event) {
+        if (event) event.stopPropagation();
+        if (!this.currentCard) return;
+        this.speakText(this.currentCard.back, 'en-US');
+      },
+
+      // ==================== DECKS RENDER & CRUD ====================
+      renderDecks() {
+        const list = document.getElementById('decks-list');
+        if (this.state.decks.length === 0) {
+          list.innerHTML = `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center space-y-3">
+              <p class="text-sm text-slate-500">No flashcard decks yet.</p>
+              <button onclick="app.openDeckModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Create Deck</button>
+            </div>
+          `;
+          return;
+        }
+
+        list.innerHTML = this.state.decks.map(deck => {
+          const counts = this.getDeckCounts(deck.id);
+          const ready = counts.newCount + counts.learnCount + counts.dueCount;
+
+          return `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-xs space-y-3.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h2 class="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">${this.escapeHTML(deck.name)}</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <span class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">${this.escapeHTML(deck.lang)}</span>
+                    • ${counts.total} cards
+                  </p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="app.openDeckModal('${deck.id}')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" title="Edit Deck">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                  </button>
+                  <button onclick="app.confirmDeleteDeck('${deck.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Delete Deck">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl text-center">
+                <div>
+                  <span class="block text-base font-extrabold text-blue-600 dark:text-blue-400">${counts.newCount}</span>
+                  <span class="text-[10px] font-semibold uppercase text-slate-400">New</span>
+                </div>
+                <div class="border-x border-slate-200 dark:border-slate-700">
+                  <span class="block text-base font-extrabold text-amber-600 dark:text-amber-400">${counts.learnCount}</span>
+                  <span class="text-[10px] font-semibold uppercase text-slate-400">Learning</span>
+                </div>
+                <div>
+                  <span class="block text-base font-extrabold text-emerald-600 dark:text-emerald-400">${counts.dueCount}</span>
+                  <span class="text-[10px] font-semibold uppercase text-slate-400">Due</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="app.startStudy('${deck.id}')" class="flex-1 py-3 px-4 rounded-xl ${ready > 0 ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'} font-bold text-sm active:scale-[0.98] transition">
+                  ${ready > 0 ? `Study Now (${ready})` : 'All Caught Up'}
+                </button>
+                <button onclick="app.openDeckCards('${deck.id}')" class="py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-sm active:scale-[0.98] transition">
+                  Cards
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      },
+
+      openDeckCards(deckId) {
+        this.activeDeckId = deckId;
+        this.switchTab('cards');
+      },
+
+      openDeckModal(deckId = null) {
+        const title = document.getElementById('modal-deck-title');
+        const idInput = document.getElementById('deck-form-id');
+        const nameInput = document.getElementById('deck-form-name');
+        const langSelect = document.getElementById('deck-form-lang');
+
+        if (deckId) {
+          const deck = this.state.decks.find(d => d.id === deckId);
+          if (!deck) return;
+          title.textContent = 'Edit Deck';
+          idInput.value = deck.id;
+          nameInput.value = deck.name;
+          langSelect.value = deck.lang || 'fr-FR';
+        } else {
+          title.textContent = 'Create New Deck';
+          idInput.value = '';
+          nameInput.value = '';
+          langSelect.value = 'fr-FR';
+        }
+
+        this.openModalElement(document.getElementById('modal-deck'));
+      },
+
+      saveDeckForm(event) {
+        event.preventDefault();
+        const id = document.getElementById('deck-form-id').value;
+        const name = document.getElementById('deck-form-name').value.trim();
+        const lang = document.getElementById('deck-form-lang').value;
+        if (!name) return;
+
+        if (id) {
+          const deck = this.state.decks.find(d => d.id === id);
+          if (deck) {
+            deck.name = name;
+            deck.lang = lang;
+          }
+          this.showToast('Deck updated');
+        } else {
+          const newId = 'deck-' + Date.now();
+          this.state.decks.unshift({ id: newId, name, lang, createdAt: Date.now() });
+          this.activeDeckId = newId;
+          this.showToast('Deck created');
+        }
+
+        this.saveState();
+        this.closeModals();
+        this.renderDecks();
+      },
+
+      confirmDeleteDeck(deckId) {
+        const deck = this.state.decks.find(d => d.id === deckId);
+        if (!deck) return;
+
+        document.getElementById('confirm-title').textContent = 'Delete Deck';
+        document.getElementById('confirm-message').textContent = `Delete "${deck.name}" and all its cards?`;
+        document.getElementById('confirm-yes-btn').onclick = () => {
+          this.state.decks = this.state.decks.filter(d => d.id !== deckId);
+          this.state.cards = this.state.cards.filter(c => c.deckId !== deckId);
+          if (this.activeDeckId === deckId) {
+            this.activeDeckId = this.state.decks[0] ? this.state.decks[0].id : null;
+          }
+          this.saveState();
+          this.closeModals();
+          this.renderDecks();
+          this.showToast('Deck deleted');
+        };
+        this.openModalElement(document.getElementById('modal-confirm'));
+      },
+
+      // ==================== CARDS BROWSER & EDITOR ====================
+      onManageDeckChange(deckId) {
+        this.activeDeckId = deckId;
+        document.getElementById('manage-tag-filter').value = '';
+        this.renderManageCards();
+      },
+
+      renderManageCards() {
+        const deck = this.state.decks.find(d => d.id === this.activeDeckId);
+        if (!deck) return;
+
+        const allCards = this.state.cards.filter(c => c.deckId === this.activeDeckId);
+
+        // Populate tag filter dropdown dynamically
+        const tagSelect = document.getElementById('manage-tag-filter');
+        const currentTag = tagSelect.value;
+        const tags = [...new Set(allCards.map(c => c.tag).filter(Boolean))].sort();
+        tagSelect.innerHTML = `<option value="">All Topics (${allCards.length})</option>` +
+          tags.map(t => `<option value="${this.escapeHTML(t)}" ${t === currentTag ? 'selected' : ''}>#${this.escapeHTML(t)}</option>`).join('');
+
+        const query = document.getElementById('manage-search-input').value.trim().toLowerCase();
+        const filtered = allCards.filter(c => {
+          const matchesTag = !currentTag || c.tag === currentTag;
+          const matchesText = !query ||
+            c.front.toLowerCase().includes(query) ||
+            c.back.toLowerCase().includes(query) ||
+            (c.notes && c.notes.toLowerCase().includes(query));
+          return matchesTag && matchesText;
+        });
+
+        document.getElementById('manage-count-label').textContent = `Showing ${filtered.length} of ${allCards.length} cards`;
+
+        const list = document.getElementById('manage-cards-list');
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500">No matching cards found.</div>`;
+          return;
+        }
+
+        list.innerHTML = filtered.map(card => `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-sm text-slate-900 dark:text-white">${this.escapeHTML(card.front)}</span>
+                <span class="text-slate-300 dark:text-slate-600">→</span>
+                <span class="text-sm text-slate-600 dark:text-slate-300">${this.escapeHTML(card.back)}</span>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                ${card.tag ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">#${this.escapeHTML(card.tag)}</span>` : ''}
+                <span>${card.status === 'review' ? `Interval: ${this.formatDays(card.interval || 1)}` : card.status}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="app.speakText('${this.escapeJSString(card.front)}', '${deck.lang}')" class="p-2 rounded-xl text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50" title="Listen">
+                🔊
+              </button>
+              <button onclick="app.openCardModal('${card.id}')" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" title="Edit">
+                ✏️
+              </button>
+              <button onclick="app.deleteCard('${card.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600" title="Delete">
+                🗑️
+              </button>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      openCardModal(cardId = null) {
+        const title = document.getElementById('modal-card-title');
+        const idInput = document.getElementById('card-form-id');
+        const frontInput = document.getElementById('card-form-front');
+        const backInput = document.getElementById('card-form-back');
+        const tagInput = document.getElementById('card-form-tag');
+        const notesInput = document.getElementById('card-form-notes');
+        const keepWrap = document.getElementById('card-keep-open-wrap');
+
+        if (cardId) {
+          const card = this.state.cards.find(c => c.id === cardId);
+          if (!card) return;
+          title.textContent = 'Edit Flashcard';
+          idInput.value = card.id;
+          frontInput.value = card.front;
+          backInput.value = card.back;
+          tagInput.value = card.tag || '';
+          notesInput.value = card.notes || '';
+          keepWrap.classList.add('invisible');
+        } else {
+          title.textContent = 'Add Flashcard';
+          idInput.value = '';
+          frontInput.value = '';
+          backInput.value = '';
+          tagInput.value = '';
+          notesInput.value = '';
+          keepWrap.classList.remove('invisible');
+        }
+
+        this.openModalElement(document.getElementById('modal-card'));
+      },
+
+      saveCardForm(event) {
+        event.preventDefault();
+        const id = document.getElementById('card-form-id').value;
+        const front = document.getElementById('card-form-front').value.trim();
+        const back = document.getElementById('card-form-back').value.trim();
+        const tag = document.getElementById('card-form-tag').value.trim().toLowerCase().replace(/^#/, '');
+        const notes = document.getElementById('card-form-notes').value.trim();
+        const keepOpen = document.getElementById('card-form-keep-open').checked;
+
+        if (!front || !back) return;
+
+        if (id) {
+          const card = this.state.cards.find(c => c.id === id);
+          if (card) {
+            card.front = front;
+            card.back = back;
+            card.tag = tag;
+            card.notes = notes;
+          }
+          this.saveState();
+          this.renderManageCards();
+          this.closeModals();
+          this.showToast('Card updated');
+        } else {
+          this.state.cards.unshift({
+            id: 'card-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+            deckId: this.activeDeckId,
+            front,
+            back,
+            tag,
+            notes,
+            status: 'new',
+            step: 0,
+            interval: 0,
+            ease: 2.5,
+            due: Date.now(),
+            reps: 0
+          });
+          this.saveState();
+          this.renderManageCards();
+          this.showToast('Card added');
+
+          if (keepOpen) {
+            document.getElementById('card-form-front').value = '';
+            document.getElementById('card-form-back').value = '';
+            document.getElementById('card-form-notes').value = '';
+            document.getElementById('card-form-front').focus();
+          } else {
+            this.closeModals();
+          }
+        }
+      },
+
+      deleteCard(cardId) {
+        this.state.cards = this.state.cards.filter(c => c.id !== cardId);
+        this.saveState();
+        this.renderManageCards();
+        this.showToast('Card deleted');
+      },
+
+      openBulkImportModal() {
+        document.getElementById('bulk-textarea').value = '';
+        this.openModalElement(document.getElementById('modal-bulk'));
+      },
+
+      processBulkText(raw) {
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length === 0) {
+          this.showToast('No text found to import');
+          return 0;
+        }
+
+        let added = 0;
+        const now = Date.now();
+        lines.forEach((line, i) => {
+          const sep = line.includes('\t') ? '\t' : (line.includes(';') ? ';' : ',');
+          const parts = line.split(sep).map(p => p.trim());
+          if (parts.length >= 2 && parts[0] && parts[1]) {
+            this.state.cards.unshift({
+              id: `imp-${now}-${i}`,
+              deckId: this.activeDeckId,
+              front: parts[0],
+              back: parts[1],
+              tag: 'imported',
+              notes: parts.slice(2).join(', '),
+              status: 'new',
+              step: 0,
+              interval: 0,
+              ease: 2.5,
+              due: now,
+              reps: 0
+            });
+            added++;
+          }
+        });
+
+        if (added > 0) {
+          this.saveState();
+          this.renderManageCards();
+          this.closeModals();
+          this.showToast(`Imported ${added} cards`);
+        } else {
+          this.showToast('Format: Front, Back, Notes');
+        }
+        return added;
+      },
+
+      // ==================== NATIVE FILE BACKUP & RESTORE ====================
+      renderBackupDiagnostics() {
+        document.getElementById('diag-decks').textContent = this.state.decks.length;
+        document.getElementById('diag-cards').textContent = this.state.cards.length;
+        const bytes = new Blob([JSON.stringify(this.state)]).size;
+        document.getElementById('diag-size').textContent = `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      },
+
+      exportJSON() {
+        const dataStr = JSON.stringify(this.state, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `linguacards-backup-${this.getTodayKey()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.showToast('Backup JSON downloaded');
+      },
+
+      handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const content = e.target.result;
+          if (file.name.toLowerCase().endsWith('.json')) {
+            try {
+              const parsed = JSON.parse(content);
+              if (!Array.isArray(parsed.decks) || !Array.isArray(parsed.cards)) {
+                throw new Error('Invalid structure');
+              }
+              this.state = {
+                decks: parsed.decks,
+                cards: parsed.cards,
+                stats: parsed.stats || { history: {} }
+              };
+              if (this.state.decks.length > 0) {
+                this.activeDeckId = this.state.decks[0].id;
+              }
+              this.saveState();
+              this.renderBackupDiagnostics();
+              this.showToast(`Restored ${parsed.decks.length} decks (${parsed.cards.length} cards)`);
+            } catch (err) {
+              this.showToast('Invalid JSON backup file');
+            }
+          } else {
+            // Treat as CSV / TXT card list
+            const count = this.processBulkText(content);
+            if (count > 0) this.renderBackupDiagnostics();
+          }
+          event.target.value = '';
+        };
+        reader.readAsText(file);
+      },
+
+      // ==================== KEYBOARD & MODAL HELPERS ====================
+      bindKeyboardShortcuts() {
+        document.addEventListener('keydown', (e) => {
+          const tag = e.target.tagName.toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          if (e.key === 'Escape') {
+            this.closeModals();
+            return;
+          }
+          const isStudy = !document.getElementById('tab-study').classList.contains('hidden');
+          const isModal = !document.getElementById('modal-backdrop').classList.contains('hidden');
+          if (!isStudy || isModal || !this.currentCard) return;
+
+          if (e.code === 'Space') {
+            e.preventDefault();
+            this.flipCard();
+          } else if (e.key === 'r' || e.key === 'R') {
+            e.preventDefault();
+            this.speakFront();
+          } else if (this.isFlipped && ['1', '2', '3', '4'].includes(e.key)) {
+            e.preventDefault();
+            this.rateCard(Number(e.key));
+          }
+        });
+      },
+
+      openModalElement(el) {
+        const backdrop = document.getElementById('modal-backdrop');
+        ['modal-deck', 'modal-card', 'modal-bulk', 'modal-confirm'].forEach(id => {
+          document.getElementById(id).classList.add('hidden');
+        });
+        el.classList.remove('hidden');
+        backdrop.classList.remove('hidden');
+        backdrop.classList.add('flex');
+      },
+
+      closeModals() {
+        const backdrop = document.getElementById('modal-backdrop');
+        backdrop.classList.add('hidden');
+        backdrop.classList.remove('flex');
+      },
+
+      showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        toast.classList.remove('-translate-y-24', 'opacity-0');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+          toast.classList.add('-translate-y-24', 'opacity-0');
+        }, 2500);
+      },
+
+      escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      },
+
+      escapeJSString(str) {
+        return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>
